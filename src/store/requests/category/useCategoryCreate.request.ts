@@ -18,7 +18,7 @@ export function useCategoryCreate({
     try {
       const result = await createCategory(categoryData).unwrap();
       successCallback?.(result.id);
-    } catch (err) {
+    } catch {
       toast.error("Houve um erro ao criar a categoria");
       errorCallback?.();
     }
