@@ -1,12 +1,14 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 
-import { baseQuery } from "../../config/base-query";
+import { baseQuery } from "../../config/fetch-base-query";
 import type {
   AuthSessionParams,
   AuthSessionResponse,
   RegisterUserParams,
   RegisterUserResponse
 } from "./authService.types";
+
+export const LOGOUT_CACHE_KEY = "logout";
 
 export const AuthService = createApi({
   reducerPath: "auth-service",

@@ -1,18 +1,22 @@
-import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { persistor, useAppDispatch } from "@/store";
-import { resetAllApiCaches } from "@/store/config/resetApiCaches";
-import { useLogoutMutation } from "@/store/services/auth/auth.service";
+import { useAppDispatch } from "@/store";
+import {
+  LOGOUT_CACHE_KEY,
+  useLogoutMutation
+} from "@/store/services/auth/auth.service";
 import { AuthActions } from "@/store/slices/auth/auth.slice";
 import { handleRequest } from "@/utils/handleRequest.utils";
 
 export const useLogout = () => {
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const [logoutReq] = useLogoutMutation();
+  const [logoutReq, { isLoading }] = useLogoutMutation({
+    fixedCacheKey: LOGOUT_CACHE_KEY
+  });
 
   const logout = async () => {
+    if (isLoading) return;
+
     const [error] = await handleRequest(logoutReq().unwrap());
 
     if (error) {
@@ -21,14 +25,7 @@ export const useLogout = () => {
     }
 
     dispatch(AuthActions.logout());
-    resetAllApiCaches(dispatch);
-    await persistor.purge();
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-
     toast.success("Logout realizado com sucesso!");
-
-    navigate("/auth/login", { replace: true });
   };
 
   return logout;

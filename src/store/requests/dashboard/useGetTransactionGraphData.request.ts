@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
-import { toast } from "sonner";
 import { z } from "zod";
 
+import { useQueryErrorToast } from "@/hooks/useQueryErrorToast.hook";
 import { handleInitialRangeDate } from "@/screens/Home/components/BalanceChart/utils/handleInitialDate.utils";
 import { useTransactionsGraphQuery } from "@/store/services/dashboard/dashboard.service";
 import { calendarDateString } from "@/utils/installments.utils";
@@ -22,17 +22,16 @@ export function useGetTransactionGraphData() {
   const {
     data: graphData,
     isLoading,
-    isError
+    error
   } = useTransactionsGraphQuery({
     startDate,
     endDate
   });
 
-  if (isError) {
-    toast.error(
-      "Houve um erro ao buscar os dados do gráfico, tente novamente mais tarde!"
-    );
-  }
+  useQueryErrorToast(
+    error,
+    "Houve um erro ao buscar os dados do gráfico, tente novamente mais tarde!"
+  );
 
   return {
     rangeDate: {
