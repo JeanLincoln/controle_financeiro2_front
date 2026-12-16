@@ -9,6 +9,7 @@ import { SubCategoryService } from "../services/subCategory/subCategory.service"
 import { TransactionService } from "../services/transaction/transaction.service";
 import { UserService } from "../services/user/user.service";
 import type { RootState } from "./reducers";
+import { sessionCleanupMiddleware } from "./sessionCleanup.middleware";
 
 type PersistedRootState = RootState & PersistPartial;
 type AppMiddleware = Middleware<unknown, PersistedRootState>;
@@ -22,13 +23,15 @@ export default function middleware(
 ) {
   return getDefaultMiddleware({
     serializableCheck: false
-  }).concat(
-    AuthService.middleware,
-    DashboardService.middleware,
-    OriginService.middleware,
-    CategoryService.middleware,
-    SubCategoryService.middleware,
-    TransactionService.middleware,
-    UserService.middleware
-  );
+  })
+    .prepend(sessionCleanupMiddleware)
+    .concat(
+      AuthService.middleware,
+      DashboardService.middleware,
+      OriginService.middleware,
+      CategoryService.middleware,
+      SubCategoryService.middleware,
+      TransactionService.middleware,
+      UserService.middleware
+    );
 }
