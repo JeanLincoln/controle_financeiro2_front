@@ -11,7 +11,7 @@ type UseOriginUpdateProps = {
 
 export function useOriginUpdate({
   successCallback,
-  errorCallback
+  errorCallback = () => toast.error("Houve um erro ao atualizar a origem")
 }: UseOriginUpdateProps = {}) {
   const [updateOrigin, { isLoading }] = useUpdateOriginMutation();
 
@@ -24,8 +24,7 @@ export function useOriginUpdate({
     );
 
     if (error) {
-      toast.error("Houve um erro ao atualizar a origem");
-      errorCallback?.();
+      errorCallback();
       return;
     }
     toast.success("Origem atualizada com sucesso");

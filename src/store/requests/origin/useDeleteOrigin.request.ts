@@ -21,12 +21,9 @@ export function useDeleteOrigin() {
         error.data?.message ===
         "This origin cannot be deleted because it is used by transactions";
 
-      toast.error(
-        isOriginUsedByTransactions
-          ? "Não é possível excluir esta origem, ela está associada a um ou mais transações"
-          : "Houve um erro ao excluir a origem"
-      );
-      return false;
+      return isOriginUsedByTransactions
+        ? "Esta origem está vinculada a transações e não pode ser excluída."
+        : "Não foi possível excluir a origem. Tente novamente.";
     }
   }
 

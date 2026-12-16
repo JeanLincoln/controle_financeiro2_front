@@ -11,7 +11,7 @@ type UseCategoryUpdateProps = {
 
 export function useCategoryUpdate({
   successCallback,
-  errorCallback
+  errorCallback = () => toast.error("Houve um erro ao atualizar a categoria")
 }: UseCategoryUpdateProps = {}) {
   const [updateCategory, { isLoading }] = useUpdateCategoryMutation();
 
@@ -24,8 +24,7 @@ export function useCategoryUpdate({
     );
 
     if (error) {
-      toast.error("Houve um erro ao atualizar a categoria");
-      errorCallback?.();
+      errorCallback();
       return;
     }
 

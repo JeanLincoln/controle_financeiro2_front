@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { useInfiniteFindAllCategoriesInfiniteQuery } from "@/store/services/category/category.service";
 import type { CategoryFindAllParams } from "@/store/services/category/categoryService.types";
@@ -32,12 +31,6 @@ export function useInfiniteFindAllCategories(
     fetchNextPage,
     refetch
   } = useInfiniteFindAllCategoriesInfiniteQuery(filters);
-
-  if (isError) {
-    toast.error(
-      "Houve um erro ao buscar as categorias, tente novamente mais tarde!"
-    );
-  }
 
   const formattedCategories = categories
     ? categories.pages.flatMap((page) => page.data)

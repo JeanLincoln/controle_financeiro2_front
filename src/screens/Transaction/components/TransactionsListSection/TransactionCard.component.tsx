@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Pencil, Trash, type LucideIcon } from "lucide-react";
 
 import { AlertDialogTrigger } from "@/components/AlertDialog/AlertDialog.component";
@@ -18,7 +18,10 @@ import {
 import { TransactionType } from "@/entities/transaction.entity";
 import type { FindAllTransformedTransaction } from "@/store/services/transaction/transactionService.types";
 import { getContrastTextColor } from "@/utils/getContrastTextColor.utils";
-import { handleUTCTime } from "@/utils/handleUTCTime";
+import {
+  formatInstallmentAmount,
+  formatInstallmentDate
+} from "@/utils/installments.utils";
 
 type TransactionCardProps = {
   transaction: FindAllTransformedTransaction;
@@ -45,7 +48,7 @@ export const TransactionCard = ({
 
   return (
     <Card
-      className="group relative h-[158px] shrink-0 gap-3 overflow-hidden py-0 transition-all hover:shadow-lg"
+      className="group relative min-h-[158px] shrink-0 gap-3 overflow-hidden py-0 transition-all hover:shadow-lg"
       key={transaction.id}
     >
       <div
@@ -65,9 +68,20 @@ export const TransactionCard = ({
             </CardTitle>
             <CardDescription
               className="mt-0.5 line-clamp-1 text-xs leading-tight"
-              withTooltip
+              withTooltip={!transaction.installmentGroupId}
             >
-              {transaction.description || "Sem descrição"}
+              {transaction.installmentGroupId ? (
+                <Link
+                  className="text-primary underline"
+                  to={`/transaction/installments/${transaction.installmentGroupId}`}
+                  state={{ installmentGroupSource: "transaction-list" }}
+                >
+                  Parcela {transaction.installmentNumber} de{" "}
+                  {transaction.installmentGroup?.installmentsCount}
+                </Link>
+              ) : (
+                transaction.description || "Sem descrição"
+              )}
             </CardDescription>
           </div>
           <div className="flex shrink-0 gap-1.5">
@@ -103,16 +117,19 @@ export const TransactionCard = ({
                 : "text-red-600 dark:text-red-500"
             }`}
           >
-            {isIncome ? "+" : "-"}R$ {transaction.amount}
+            {isIncome ? "+" : "-"}
+            {formatInstallmentAmount(transaction.amount)}
           </span>
         </div>
 
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs">Data</span>
           <span className="text-muted-foreground text-xs">
-            {handleUTCTime(
-              new Date(transaction.transactionDate)
-            ).increased.toLocaleDateString("pt-BR")}
+            {transaction.installmentGroupId != null
+              ? formatInstallmentDate(String(transaction.transactionDate))
+              : new Date(transaction.transactionDate).toLocaleDateString(
+                  "pt-BR"
+                )}
           </span>
         </div>
 

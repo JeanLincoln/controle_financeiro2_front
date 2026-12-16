@@ -12,7 +12,8 @@ type UseSubCategoryUpdateProps = {
 
 export function useSubCategoryUpdate({
   successCallback,
-  errorCallback
+  errorCallback = () =>
+    toast.error("Houve um erro ao atualizar a sub-categoria")
 }: UseSubCategoryUpdateProps) {
   const dispatch = useAppDispatch();
   const [updateSubCategory, { isLoading }] = useUpdateSubCategoryMutation();
@@ -31,8 +32,7 @@ export function useSubCategoryUpdate({
     const [error] = await handleRequest(updateSubCategory(payload).unwrap());
 
     if (error) {
-      toast.error("Houve um erro ao atualizar a sub-categoria");
-      errorCallback?.();
+      errorCallback();
       return;
     }
 

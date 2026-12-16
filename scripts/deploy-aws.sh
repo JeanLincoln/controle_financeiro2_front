@@ -11,16 +11,30 @@ fi
 : "${AWS_FRONTEND_BUCKET:?AWS_FRONTEND_BUCKET não definida}"
 : "${AWS_CLOUDFRONT_DISTRIBUTION_ID:?AWS_CLOUDFRONT_DISTRIBUTION_ID não definida}"
 
-echo "1/4 - Executando lint..."
-pnpm lint
+case "${1-}" in
+  "")
+    echo "Executando lint..."
+    pnpm lint
+    echo "Gerando build..."
+    pnpm build
+    ;;
+  --from-build)
+    ;;
+  *)
+    printf 'Uso: %s [--from-build]\n' "$0" >&2
+    exit 2
+    ;;
+esac
 
-echo "2/4 - Gerando build..."
-pnpm build
+if [[ ! -f dist/index.html || ! -s dist/index.html ]]; then
+  echo "O build precisa conter um arquivo dist/index.html válido." >&2
+  exit 1
+fi
 
-echo "3/4 - Sincronizando com S3..."
+echo "Sincronizando com S3..."
 aws s3 sync dist "s3://${AWS_FRONTEND_BUCKET}" --delete
 
-echo "4/4 - Invalidando cache do CloudFront..."
+echo "Invalidando cache do CloudFront..."
 INVALIDATION_ID=$(
   aws cloudfront create-invalidation \
     --distribution-id "${AWS_CLOUDFRONT_DISTRIBUTION_ID}" \

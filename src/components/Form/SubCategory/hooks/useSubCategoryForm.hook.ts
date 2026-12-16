@@ -34,11 +34,14 @@ export const useSubCategoryForm = ({
       [subCategory]
     )
   });
-  const color = form.watch("color");
+  const errorCallback = () =>
+    form.setError("root", {
+      message: "Não foi possível salvar a subcategoria. Tente novamente."
+    });
   const { handleCreateSubCategory, isLoading: isCreating } =
-    useSubCategoryCreate({ successCallback: onSuccess });
+    useSubCategoryCreate({ successCallback: onSuccess, errorCallback });
   const { handleUpdateSubCategory, isLoading: isUpdating } =
-    useSubCategoryUpdate({ successCallback: onSuccess });
+    useSubCategoryUpdate({ successCallback: onSuccess, errorCallback });
   const isLoading = isCreating || isUpdating;
   const shouldSelectCategory = categories.length > 1;
 
@@ -50,11 +53,10 @@ export const useSubCategoryForm = ({
     }
 
     if (subCategory) {
-      handleUpdateSubCategory(selectedCategoryId, subCategory.id, data);
-      return;
+      return handleUpdateSubCategory(selectedCategoryId, subCategory.id, data);
     }
 
-    handleCreateSubCategory(selectedCategoryId, data);
+    return handleCreateSubCategory(selectedCategoryId, data);
   };
 
   useEffect(() => {
@@ -64,7 +66,6 @@ export const useSubCategoryForm = ({
 
   return {
     form,
-    color,
     isLoading,
     handleSubmit,
     categoryId,

@@ -55,45 +55,48 @@ export function RelationOptionCard({
   return (
     <div
       className={cn(
-        "bg-card border-border relative flex min-h-20 w-full items-center gap-3 rounded-xl border p-3 text-left transition-all sm:w-[calc(50%-0.375rem)] xl:w-[calc(33.333%-0.5rem)]",
-        isSelected && "border-primary bg-primary/5 ring-primary/20 ring-2"
+        "hover:bg-accent flex min-w-0 items-center gap-1 rounded-md border border-transparent pr-1 transition-colors",
+        isSelected && "border-primary/60 bg-primary/5"
       )}
     >
       <button
         type="button"
-        aria-label={`Selecionar ${option.name}`}
         aria-pressed={isSelected}
         onClick={onSelect}
-        className="hover:border-primary/50 focus-visible:ring-ring absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-      />
-      <div
-        className="pointer-events-none flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
-        style={{ backgroundColor: option.color }}
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md p-2 text-left"
       >
-        {Icon && (
-          <Icon
-            className={cn(
-              "h-5 w-5 fill-none",
-              getContrastTextColor(option.color)
-            )}
-          />
-        )}
-      </div>
-      <div className="pointer-events-none min-w-0 flex-1">
-        <p className="truncate font-medium">{option.name}</p>
-        <p className="text-muted-foreground line-clamp-1 text-sm">
-          {option.description || "Sem descrição"}
-        </p>
-      </div>
-      <span
-        className={cn(
-          "border-muted-foreground/40 pointer-events-none flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-          isSelected && "bg-primary border-primary text-primary-foreground"
-        )}
-      >
-        {isSelected && <Check className="h-3.5 w-3.5" />}
-      </span>
-
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-md"
+          style={{ backgroundColor: option.color }}
+        >
+          {Icon && (
+            <Icon
+              aria-hidden="true"
+              className={cn(
+                "size-5 fill-none",
+                getContrastTextColor(option.color)
+              )}
+            />
+          )}
+        </span>
+        <span className="min-w-0 flex-1 text-sm wrap-anywhere">
+          <span className="block font-medium">{option.name}</span>
+          {option.description && (
+            <span className="text-foreground/75 line-clamp-2 text-xs">
+              {option.description}
+            </span>
+          )}
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "border-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full border",
+            isSelected && "bg-primary border-primary text-primary-foreground"
+          )}
+        >
+          {isSelected && <Check className="size-3.5" />}
+        </span>
+      </button>
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button
@@ -101,7 +104,7 @@ export function RelationOptionCard({
             variant="ghost"
             size="icon"
             aria-label={`Mais ações para ${option.name}`}
-            className="relative z-10 shrink-0"
+            className="size-10 shrink-0"
           >
             <EllipsisVertical className="h-4 w-4" />
           </Button>

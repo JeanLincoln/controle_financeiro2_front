@@ -5,7 +5,7 @@ import type { OriginFormOrigin } from "@/components/Form/Origin/Origin.form";
 import { useDeleteOrigin } from "@/store/requests/origin/useDeleteOrigin.request";
 
 import type { TransactionFormSchemaType } from "../../../TransactionForm.schema";
-import { RELATION_GROUPS } from "../RelationSelection.component";
+import { RELATION_GROUPS } from "./useRelationSelection.hook";
 
 export const useOriginRelationSelection = () => {
   const { control, setValue } = useFormContext<TransactionFormSchemaType>();
@@ -39,7 +39,10 @@ export const useOriginRelationSelection = () => {
 
   const handleOriginSuccess = (origin?: OriginFormOrigin) => {
     if (origin) {
-      setValue(RELATION_GROUPS.ORIGIN, origin.id, { shouldDirty: true });
+      setValue(RELATION_GROUPS.ORIGIN, origin.id, {
+        shouldDirty: true,
+        shouldValidate: true
+      });
     }
 
     handleOriginDialogOpenChange(false);
@@ -47,7 +50,8 @@ export const useOriginRelationSelection = () => {
 
   const handleOriginSelect = (origin: OriginFormOrigin) =>
     setValue(RELATION_GROUPS.ORIGIN, originId === origin.id ? 0 : origin.id, {
-      shouldDirty: true
+      shouldDirty: true,
+      shouldValidate: true
     });
 
   const openOriginDeletionDialog = (origin: OriginFormOrigin) => {
@@ -65,11 +69,17 @@ export const useOriginRelationSelection = () => {
 
     const isDeleted = await handleDeleteOrigin(originPendingDeletion.id);
 
-    if (isDeleted && originId === originPendingDeletion.id) {
-      setValue(RELATION_GROUPS.ORIGIN, 0, { shouldDirty: true });
+    if (isDeleted !== true) return isDeleted;
+
+    if (originId === originPendingDeletion.id) {
+      setValue(RELATION_GROUPS.ORIGIN, 0, {
+        shouldDirty: true,
+        shouldValidate: true
+      });
     }
 
     setOriginPendingDeletion(null);
+    return true;
   };
 
   return {

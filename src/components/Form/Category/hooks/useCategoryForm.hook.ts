@@ -31,22 +31,26 @@ export const useCategoryForm = ({ onSuccess, category }: CategoryFormProps) => {
       [category]
     )
   });
-  const color = form.watch("color");
+  const errorCallback = () =>
+    form.setError("root", {
+      message: "Não foi possível salvar a categoria. Tente novamente."
+    });
   const { handleCreateCategory, isLoading: isCreating } = useCategoryCreate({
-    successCallback: onSuccess
+    successCallback: onSuccess,
+    errorCallback
   });
   const { handleUpdateCategory, isLoading: isUpdating } = useCategoryUpdate({
-    successCallback: () => onSuccess()
+    successCallback: () => onSuccess(),
+    errorCallback
   });
   const isLoading = isCreating || isUpdating;
 
   const handleSubmit = (data: CreateOrUpdateCategory) => {
     if (category) {
-      handleUpdateCategory(category.id, data);
-      return;
+      return handleUpdateCategory(category.id, data);
     }
 
-    handleCreateCategory(data);
+    return handleCreateCategory(data);
   };
 
   useEffect(() => {
@@ -55,7 +59,6 @@ export const useCategoryForm = ({ onSuccess, category }: CategoryFormProps) => {
 
   return {
     form,
-    color,
     isLoading,
     handleSubmit
   };

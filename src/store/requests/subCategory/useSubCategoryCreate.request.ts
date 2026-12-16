@@ -12,7 +12,7 @@ type UseSubCategoryCreateProps = {
 
 export function useSubCategoryCreate({
   successCallback,
-  errorCallback
+  errorCallback = () => toast.error("Houve um erro ao criar a sub-categoria")
 }: UseSubCategoryCreateProps) {
   const dispatch = useAppDispatch();
   const [createSubCategory, { isLoading }] = useCreateSubCategoryMutation();
@@ -29,8 +29,7 @@ export function useSubCategoryCreate({
     const [error] = await handleRequest(createSubCategory(payload).unwrap());
 
     if (error) {
-      toast.error("Houve um erro ao criar a sub-categoria");
-      errorCallback?.();
+      errorCallback();
       return;
     }
     dispatch({

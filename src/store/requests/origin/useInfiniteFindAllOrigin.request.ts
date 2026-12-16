@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { useInfiniteFindAllOriginsInfiniteQuery } from "@/store/services/origin/origin.service";
 import type { OriginFindAllParams } from "@/store/services/origin/originService.types";
@@ -32,12 +31,6 @@ export function useInfiniteFindAllOrigins(
     fetchNextPage,
     refetch
   } = useInfiniteFindAllOriginsInfiniteQuery(filters);
-
-  if (isError) {
-    toast.error(
-      "Houve um erro ao buscar as origens, tente novamente mais tarde!"
-    );
-  }
 
   const formattedOrigins = origins
     ? origins.pages.flatMap((page) => page.data)

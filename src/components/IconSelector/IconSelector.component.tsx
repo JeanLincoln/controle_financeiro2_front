@@ -1,11 +1,10 @@
-import { ChevronDown, Search, X } from "lucide-react";
+import type { ComponentProps } from "react";
+import { Check, ChevronDown, Shapes } from "lucide-react";
 
-import { Badge } from "@/components/Badge/Badge.component";
 import { Button } from "@/components/Button/Button.component";
 import {
   Command,
   CommandEmpty,
-  CommandGroup,
   CommandInput,
   CommandItem,
   CommandList
@@ -16,26 +15,34 @@ import {
   PopoverTrigger
 } from "@/components/Popover/Popover.component";
 import { cn } from "@/utils/cn.utils";
+import { getContrastTextColor } from "@/utils/getContrastTextColor.utils";
 
 import { useIconSelector } from "./hooks/useIconSelector.hook";
 import { getIconComponent } from "./utils/iconSelector.utils";
 
-export interface IconSelectorProps {
+interface IconSelectorProps
+  extends Pick<
+    ComponentProps<"button">,
+    | "id"
+    | "aria-invalid"
+    | "aria-describedby"
+    | "ref"
+    | "onBlur"
+    | "disabled"
+    | "className"
+  > {
   value?: string;
   onChange?: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  disabled?: boolean;
   color: string;
 }
 
 export function IconSelector({
   value,
   onChange,
-  placeholder = "Selecione um ícone...",
   className,
-  disabled = false,
-  color
+  disabled,
+  color,
+  ...triggerProps
 }: IconSelectorProps) {
   const {
     open,
@@ -44,121 +51,97 @@ export function IconSelector({
     setSearch,
     filteredIcons,
     SelectedIcon,
-    handleSelect,
-    handleClear
+    handleSelect
   } = useIconSelector({ value, onChange });
+  const contrast = getContrastTextColor(color);
+  const iconLabel = value || "Escolher ícone";
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className={cn(
-            "w-full justify-between font-normal",
-            !value && "text-muted-foreground",
-            className
-          )}
+          {...triggerProps}
+          aria-label={`Ícone, ${iconLabel}`}
+          className={cn("w-full justify-between font-normal", className)}
           disabled={disabled}
         >
-          <div className="flex items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
             {SelectedIcon ? (
-              <>
-                <div
-                  style={{ backgroundColor: color }}
-                  className="rounded-full p-1"
-                >
-                  <SelectedIcon className="text-secondary h-4 w-4" />
-                </div>
-                <span>{value}</span>
-              </>
-            ) : (
-              <>
-                <Search className="h-4 w-4" />
-                <span>{placeholder}</span>
-              </>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            {value && (
               <span
-                className="hover:bg-destructive hover:text-destructive-foreground flex h-4 w-4 items-center justify-center rounded p-0"
-                onClick={handleClear}
+                className="grid size-5 shrink-0 place-items-center rounded-sm"
+                style={{ backgroundColor: color }}
               >
-                <X />
+                <SelectedIcon aria-hidden="true" className={contrast} />
               </span>
+            ) : (
+              <Shapes aria-hidden="true" className="text-muted-foreground" />
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-          </div>
+            <span className="truncate">{iconLabel}</span>
+          </span>
+          <ChevronDown aria-hidden="true" className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full max-w-180 p-0" align="start">
-        <Command>
-          <div className="flex items-center border-b px-3">
-            <CommandInput
-              placeholder="Buscar ícones..."
-              value={search}
-              onValueChange={setSearch}
-              className="placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            />
-          </div>
-          <CommandList className="max-h-[300px] overflow-auto">
-            <CommandEmpty>
-              <div className="py-6 text-center text-sm">
-                <Search className="text-muted-foreground mx-auto mb-2 h-4 w-4" />
-                Nenhum ícone encontrado.
-              </div>
-            </CommandEmpty>
-            <CommandGroup>
-              <div className="p-2">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-muted-foreground text-xs font-medium">
-                    {filteredIcons.length} ícones encontrados
+      <PopoverContent
+        aria-label="Escolher ícone"
+        collisionPadding={12}
+        className="flex max-h-(--radix-popover-content-available-height) w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden p-0 motion-reduce:animate-none"
+        align="start"
+      >
+        <Command label="Buscar ícones" shouldFilter={false} className="min-h-0">
+          <CommandInput
+            aria-label="Buscar ícones"
+            placeholder="Buscar ícones…"
+            value={search}
+            onValueChange={setSearch}
+            className="min-w-0"
+          />
+          <CommandList className="max-h-64 min-h-0 overscroll-y-contain px-1.5 py-1.5">
+            <CommandEmpty>Nenhum ícone encontrado.</CommandEmpty>
+            {filteredIcons.map((iconName) => {
+              const Icon = getIconComponent(iconName);
+              if (!Icon) return null;
+              const selected = value === iconName;
+              return (
+                <CommandItem
+                  key={iconName}
+                  value={iconName}
+                  onSelect={() => handleSelect(iconName)}
+                  className="min-h-10 gap-3"
+                >
+                  <span
+                    className="grid size-6 shrink-0 place-items-center rounded-sm"
+                    style={{ backgroundColor: color }}
+                  >
+                    <Icon aria-hidden="true" className={contrast} />
                   </span>
-                  {search && (
-                    <Badge variant="secondary" className="text-xs">
-                      "{search}"
-                    </Badge>
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    {iconName}
+                  </span>
+                  {selected && (
+                    <>
+                      <Check aria-hidden="true" />
+                      <span className="sr-only">Ícone atual</span>
+                    </>
                   )}
-                </div>
-                <div className="grid grid-cols-8 gap-1">
-                  {filteredIcons.map((iconName) => {
-                    const IconComponent = getIconComponent(iconName);
-                    const isSelected = value === iconName;
-
-                    if (!IconComponent) return null;
-                    return (
-                      <CommandItem
-                        key={iconName}
-                        value={iconName}
-                        onSelect={() => handleSelect(iconName)}
-                        className={cn(
-                          "hover:border-primary/20 hover:bg-accent flex h-22 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-transparent p-2 transition-all",
-                          isSelected && "border-primary bg-primary/10"
-                        )}
-                        title={iconName}
-                      >
-                        <div
-                          className="relative mb-1 flex items-center justify-center rounded-full p-2"
-                          style={{
-                            backgroundColor: color,
-                            border: isSelected ? `2px solid white` : "none"
-                          }}
-                        >
-                          <IconComponent className="h-4 w-4 text-black" />
-                        </div>
-                        <span className="mt-1 w-full truncate text-center text-xs leading-tight">
-                          {iconName}
-                        </span>
-                      </CommandItem>
-                    );
-                  })}
-                </div>
-              </div>
-            </CommandGroup>
+                </CommandItem>
+              );
+            })}
           </CommandList>
         </Command>
+        {value && (
+          <div className="shrink-0 border-t p-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 w-full justify-start"
+              onClick={() => handleSelect("")}
+            >
+              Remover ícone
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

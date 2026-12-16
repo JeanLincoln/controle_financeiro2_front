@@ -10,7 +10,7 @@ type UseCategoryCreateProps = {
 
 export function useCategoryCreate({
   successCallback,
-  errorCallback
+  errorCallback = () => toast.error("Houve um erro ao criar a categoria")
 }: UseCategoryCreateProps = {}) {
   const [createCategory, { isLoading }] = useCreateCategoryMutation();
 
@@ -19,8 +19,7 @@ export function useCategoryCreate({
       const result = await createCategory(categoryData).unwrap();
       successCallback?.(result.id);
     } catch {
-      toast.error("Houve um erro ao criar a categoria");
-      errorCallback?.();
+      errorCallback();
     }
   }
 

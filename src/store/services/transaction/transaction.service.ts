@@ -7,7 +7,10 @@ import { CACHE_TIME_INTERVALS } from "../services.constants";
 import type { PaginationResponse } from "../services.types";
 import type {
   CreateTransactionParams,
+  CreateTransactionResponse,
   DeleteTransactionParams,
+  InstallmentGroupParams,
+  InstallmentGroupResponse,
   TransactionFindAllParams,
   TransactionFindAllResponse,
   TransactionFindByIdParams,
@@ -86,7 +89,21 @@ export const TransactionService = createApi({
       }),
       providesTags: ["Transaction"]
     }),
-    createTransaction: builder.mutation<void, CreateTransactionParams>({
+    findInstallmentGroup: builder.query<
+      InstallmentGroupResponse,
+      InstallmentGroupParams
+    >({
+      query: ({ groupId, ...params }) => ({
+        method: "GET",
+        url: `/transaction/installments/${groupId}`,
+        params
+      }),
+      providesTags: ["Transaction"]
+    }),
+    createTransaction: builder.mutation<
+      CreateTransactionResponse,
+      CreateTransactionParams
+    >({
       query: (transaction) => ({
         method: "POST",
         url: "/transaction",
@@ -95,17 +112,19 @@ export const TransactionService = createApi({
       invalidatesTags: ["Transaction"]
     }),
     updateTransaction: builder.mutation<void, UpdateTransactionParams>({
-      query: ({ id, ...body }) => ({
+      query: ({ id, scope, changeAmount, changeDate, ...body }) => ({
         method: "PUT",
         url: `/transaction/${id}`,
+        params: { scope, changeAmount, changeDate },
         body
       }),
       invalidatesTags: ["Transaction"]
     }),
     deleteTransaction: builder.mutation<void, DeleteTransactionParams>({
-      query: ({ id }) => ({
+      query: ({ id, scope }) => ({
         method: "DELETE",
-        url: `/transaction/${id}`
+        url: `/transaction/${id}`,
+        params: { scope }
       }),
       invalidatesTags: ["Transaction"]
     })
@@ -113,6 +132,7 @@ export const TransactionService = createApi({
 });
 
 export const {
+  useFindInstallmentGroupQuery,
   useFindAllTransactionsQuery,
   useFindTransactionByIdQuery,
   useCreateTransactionMutation,

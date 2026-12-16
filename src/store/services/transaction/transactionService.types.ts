@@ -1,4 +1,6 @@
 import type {
+  InstallmentGroup,
+  InstallmentScope,
   Transaction,
   TransactionType
 } from "@/entities/transaction.entity";
@@ -60,8 +62,11 @@ export type TransactionFindAllResponse = PaginationResponse & {
 export type TransactionFindByIdParams = Pick<Transaction, "id">;
 export type TransactionFindByIdResponse = Transaction;
 
-export type CreateTransactionParams = Omit<
+export type TransactionWriteFields = Omit<
   Transaction,
+  | "installmentGroupId"
+  | "installmentNumber"
+  | "installmentGroup"
   | "id"
   | "transactionDate"
   | "userId"
@@ -77,8 +82,38 @@ export type CreateTransactionParams = Omit<
   subCategoriesIds: number[];
 };
 
-export type UpdateTransactionParams = CreateTransactionParams & {
-  id: number;
+export type CreateTransactionDraft = TransactionWriteFields & {
+  installments?: { count: number };
 };
 
-export type DeleteTransactionParams = TransactionFindByIdParams;
+export type CreateTransactionParams = CreateTransactionDraft & {
+  idempotencyKey: string;
+  confirmDuplicate?: boolean;
+};
+
+export type UpdateTransactionParams = TransactionWriteFields & {
+  id: number;
+  scope?: InstallmentScope;
+  changeAmount?: boolean;
+  changeDate?: boolean;
+};
+
+export type DeleteTransactionParams = TransactionFindByIdParams & {
+  scope?: InstallmentScope;
+};
+
+export type CreateTransactionResponse = void | {
+  groupId: number;
+  installmentsCount: number;
+};
+export type InstallmentGroupParams = {
+  groupId: number;
+  page?: number;
+  limit?: number;
+};
+export type InstallmentGroupResponse = PaginationResponse & {
+  group: InstallmentGroup;
+  currentTotalAmount: number;
+  remainingCount: number;
+  data: Transaction[];
+};

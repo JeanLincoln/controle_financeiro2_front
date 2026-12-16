@@ -24,3 +24,14 @@ export const formatToBRLInput = (value: number | string): string => {
     maximumFractionDigits: 2
   });
 };
+
+const formattedAmount = /^(?:R\$\s*)?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/;
+
+export function parsePastedBRLInput(value: string): number | null {
+  const text = value.trim();
+  if (!formattedAmount.test(text)) return null;
+  const amount = /^\d+$/.test(text)
+    ? Number(text) / 100
+    : parseBRLCurrency(text);
+  return Number.isFinite(amount) ? amount : null;
+}

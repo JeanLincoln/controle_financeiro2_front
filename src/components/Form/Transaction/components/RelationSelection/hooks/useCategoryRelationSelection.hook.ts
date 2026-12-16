@@ -6,7 +6,7 @@ import type { SubCategory } from "@/entities/subCategory.entity";
 import { useDeleteCategory } from "@/store/requests/category/useDeleteCategory.request";
 
 import type { TransactionFormSchemaType } from "../../../TransactionForm.schema";
-import { RELATION_GROUPS } from "../RelationSelection.component";
+import { RELATION_GROUPS } from "./useRelationSelection.hook";
 
 type UseCategoryRelationSelectionProps = {
   subCategories: SubCategory[];
@@ -108,7 +108,9 @@ export const useCategoryRelationSelection = ({
 
     const isDeleted = await handleDeleteCategory(categoryPendingDeletion.id);
 
-    if (isDeleted && categoriesIds.includes(categoryPendingDeletion.id)) {
+    if (isDeleted !== true) return isDeleted;
+
+    if (categoriesIds.includes(categoryPendingDeletion.id)) {
       const updatedValues = categoriesIds.filter(
         (selectedValue) => selectedValue !== categoryPendingDeletion.id
       );
@@ -120,6 +122,7 @@ export const useCategoryRelationSelection = ({
     }
 
     setCategoryPendingDeletion(null);
+    return true;
   };
 
   return {

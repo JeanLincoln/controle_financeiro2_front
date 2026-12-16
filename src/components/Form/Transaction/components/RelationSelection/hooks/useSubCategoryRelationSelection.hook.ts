@@ -5,7 +5,7 @@ import type { SubCategoryFormParams } from "@/components/Form/SubCategory/SubCat
 import { useDeleteSubCategory } from "@/store/requests/subCategory/useDeleteSubCategory.request";
 
 import type { TransactionFormSchemaType } from "../../../TransactionForm.schema";
-import { RELATION_GROUPS } from "../RelationSelection.component";
+import { RELATION_GROUPS } from "./useRelationSelection.hook";
 
 export const useSubCategoryRelationSelection = () => {
   const { control, setValue } = useFormContext<TransactionFormSchemaType>();
@@ -92,7 +92,9 @@ export const useSubCategoryRelationSelection = () => {
       subCategoryPendingDeletion.id
     );
 
-    if (isDeleted && subCategoriesIds.includes(subCategoryPendingDeletion.id)) {
+    if (isDeleted !== true) return isDeleted;
+
+    if (subCategoriesIds.includes(subCategoryPendingDeletion.id)) {
       const updatedValues = subCategoriesIds.filter(
         (selectedValue) => selectedValue !== subCategoryPendingDeletion.id
       );
@@ -103,6 +105,7 @@ export const useSubCategoryRelationSelection = () => {
     }
 
     setSubCategoryPendingDeletion(null);
+    return true;
   };
 
   return {

@@ -27,12 +27,6 @@ export function useIconSelector({ value, onChange }: UseIconSelectorProps) {
     setSearch("");
   };
 
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChange?.("");
-    setOpen(false);
-  };
-
   return {
     open,
     setOpen,
@@ -40,7 +34,6 @@ export function useIconSelector({ value, onChange }: UseIconSelectorProps) {
     setSearch,
     filteredIcons,
     SelectedIcon,
-    handleSelect,
-    handleClear
+    handleSelect
   };
 }
