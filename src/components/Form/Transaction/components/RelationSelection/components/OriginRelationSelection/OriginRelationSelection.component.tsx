@@ -1,20 +1,10 @@
-import { CircleAlert, PackageOpen, Plus } from "lucide-react";
-
-import { Button } from "@/components/Button/Button.component";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle
-} from "@/components/Dialog/Dialog.component";
 import {
   OriginForm,
   type OriginFormOrigin
 } from "@/components/Form/Origin/Origin.form";
-import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner.component";
 
 import { useOriginRelationSelection } from "../../hooks/useOriginRelationSelection.hook";
+import { useRelationDialogFocus } from "../../hooks/useRelationDialogFocus.hook";
 import { RelationDeleteDialog } from "../RelationDeleteDialog/RelationDeleteDialog.component";
 import { RelationListHeader } from "../RelationListHeader/RelationListHeader.component";
 import { RelationListState } from "../RelationListState/RelationListState.component";
@@ -25,19 +15,13 @@ type OriginRelationSelectionProps = {
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  setFetchRef: RelationFetchRef;
 };
-
-type RelationFetchRef =
-  | ((node: HTMLDivElement | HTMLButtonElement | null) => void)
-  | null;
 
 export function OriginRelationSelection({
   origins,
   isLoading,
   isError,
-  onRetry,
-  setFetchRef
+  onRetry
 }: OriginRelationSelectionProps) {
   const {
     originId,
@@ -55,42 +39,28 @@ export function OriginRelationSelection({
     confirmOriginDeletion
   } = useOriginRelationSelection();
 
+  const { rememberTrigger, restoreFocus, createButton } =
+    useRelationDialogFocus();
   return (
-    <div className="space-y-4">
+    <div
+      className="space-y-2"
+      onFocusCapture={rememberTrigger}
+      onPointerDownCapture={rememberTrigger}
+    >
       <RelationListHeader
-        title="Origem"
-        description="De onde veio ou para onde foi este valor?"
+        ref={createButton}
+        action="Nova origem"
+        description="Escolha uma origem."
+        onCreate={openOriginCreationDialog}
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={openOriginCreationDialog}
+      <RelationListState
+        relation="origin"
+        isLoading={isLoading}
+        isError={isError}
+        isEmpty={origins.length === 0}
+        onRetry={onRetry}
       >
-        <Plus className="h-4 w-4" />
-        Nova origem
-      </Button>
-      {isLoading ? (
-        <RelationListState
-          icon={<LoadingSpinner variant="orbit" size="lg" />}
-          title="Carregando origens"
-          description="Aguarde enquanto buscamos suas origens."
-        />
-      ) : isError ? (
-        <RelationListState
-          icon={<CircleAlert className="text-destructive h-8 w-8" />}
-          title="Não foi possível carregar as origens"
-          description="Tente novamente para exibir as origens disponíveis."
-          retryAction={onRetry}
-        />
-      ) : origins.length === 0 ? (
-        <RelationListState
-          icon={<PackageOpen className="text-muted-foreground h-8 w-8" />}
-          title="Nenhuma origem cadastrada"
-          description="Crie uma origem para vinculá-la a esta transação."
-        />
-      ) : (
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-1 gap-1">
           {origins.map((origin) => (
             <RelationOptionCard
               key={origin.id}
@@ -101,37 +71,26 @@ export function OriginRelationSelection({
               onDelete={() => openOriginDeletionDialog(origin)}
             />
           ))}
-          <div ref={setFetchRef} className="h-px w-full" />
         </div>
+      </RelationListState>
+      {isOriginDialogOpen && (
+        <OriginForm
+          onCloseAutoFocus={restoreFocus}
+          onCancel={() => handleOriginDialogOpenChange(false)}
+          origin={originDialogOrigin ?? undefined}
+          onSuccess={handleOriginSuccess}
+        />
       )}
-      <Dialog
-        open={isOriginDialogOpen}
-        onOpenChange={handleOriginDialogOpenChange}
-      >
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {originDialogOrigin ? "Editar origem" : "Nova origem"}
-            </DialogTitle>
-            <DialogDescription>
-              {originDialogOrigin
-                ? "Atualize os dados desta origem."
-                : "Preencha os dados para criar uma nova origem."}
-            </DialogDescription>
-          </DialogHeader>
-          <OriginForm
-            origin={originDialogOrigin ?? undefined}
-            onSuccess={handleOriginSuccess}
-          />
-        </DialogContent>
-      </Dialog>
-      <RelationDeleteDialog
-        open={originPendingDeletion !== null}
-        onOpenChange={handleOriginDeletionDialogOpenChange}
-        relationName={originPendingDeletion?.name}
-        isLoading={isDeletingOrigin}
-        onConfirm={confirmOriginDeletion}
-      />
+      {originPendingDeletion && (
+        <RelationDeleteDialog
+          relationType="origem"
+          relationName={originPendingDeletion.name}
+          onCancel={() => handleOriginDeletionDialogOpenChange(false)}
+          onCloseAutoFocus={restoreFocus}
+          isLoading={isDeletingOrigin}
+          onConfirm={confirmOriginDeletion}
+        />
+      )}
     </div>
   );
 }

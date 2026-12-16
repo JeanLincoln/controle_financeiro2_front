@@ -1,75 +1,41 @@
-import { Trash, X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/components/AlertDialog/AlertDialog.component";
-import { Button } from "@/components/Button/Button.component";
-import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner.component";
+import { TransactionConfirmationDialog } from "../../../TransactionConfirmationDialog/TransactionConfirmationDialog.component";
 
-type RelationDeleteDialogProps = {
-  open: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  relationName?: string;
+interface RelationDeleteDialogProps {
+  onCancel: () => void;
+  relationName: string;
+  relationType: "origem" | "categoria" | "subcategoria";
   isLoading: boolean;
-  onConfirm: () => void;
-};
+  onConfirm: () => Promise<boolean | string | undefined>;
+  onCloseAutoFocus: (event: Event) => void;
+}
 
 export function RelationDeleteDialog({
-  open,
-  onOpenChange,
+  onCancel,
   relationName,
+  relationType,
   isLoading,
-  onConfirm
+  onConfirm,
+  onCloseAutoFocus
 }: RelationDeleteDialogProps) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Isso vai remover {relationName ? `"${relationName}"` : "este item"}{" "}
-            definitivamente.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button
-              type="button"
-              variant="default"
-              className="flex w-fit items-center gap-2 text-white"
-              disabled={isLoading}
-            >
-              <X className="h-4 w-4" />
-              Cancelar
-            </Button>
-          </AlertDialogCancel>
-          <AlertDialogAction asChild>
-            <Button
-              type="button"
-              variant="destructive"
-              className="flex w-fit items-center gap-2 text-white"
-              disabled={isLoading}
-              onClick={onConfirm}
-            >
-              {isLoading ? (
-                <LoadingSpinner size="sm" variant="orbit" />
-              ) : (
-                <>
-                  <Trash className="h-4 w-4" />
-                  Deletar
-                </>
-              )}
-            </Button>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <TransactionConfirmationDialog
+      title={`Excluir ${relationType}?`}
+      description="Esta ação é permanente."
+      symbol={Trash2}
+      destructive
+      confirmLabel={`Excluir ${relationType}`}
+      busyLabel="Excluindo…"
+      errorMessage={`Não foi possível excluir a ${relationType}.`}
+      isLoading={isLoading}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
+      <p className="bg-muted/60 rounded-md border px-3 py-2 text-sm font-medium wrap-anywhere">
+        {relationName}
+      </p>
+    </TransactionConfirmationDialog>
   );
 }

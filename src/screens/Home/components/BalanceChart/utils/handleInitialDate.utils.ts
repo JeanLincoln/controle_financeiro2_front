@@ -1,20 +1,9 @@
-import { getDaysInMonth } from "date-fns";
+export const handleInitialRangeDate = (now = new Date()) => {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
 
-export const handleInitialRangeDate = () => {
-  const threeMonthsBefore = 3;
-  const totalMonths = 11;
-  const thisYear = new Date().getFullYear();
-  const thisMonth = new Date().getMonth();
-  const monthSubtraction = thisMonth - threeMonthsBefore;
-  const rangeInThePastYear = monthSubtraction < 0;
-  const fromYear = rangeInThePastYear ? thisYear - 1 : thisYear;
-  const fromMonth = rangeInThePastYear
-    ? totalMonths + monthSubtraction
-    : thisMonth - monthSubtraction;
-  const fromDay = 1;
-
-  const from = new Date(fromYear, fromMonth, fromDay);
-  const to = new Date(thisYear, thisMonth, getDaysInMonth(new Date()));
-
-  return { from, to };
+  return {
+    from: new Date(year, month - 3, 1),
+    to: new Date(year, month + 1, 0)
+  };
 };

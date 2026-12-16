@@ -1,5 +1,3 @@
-import { toast } from "sonner";
-
 import {
   SortOrder,
   type OmitPagination
@@ -20,8 +18,8 @@ export function useInfiniteFindAllSubCategories({
   categoriesIds
 }: UseGetInfiniteSubCategoryFindAllProps) {
   const {
-    data: subCategories,
-    isLoading,
+    currentData: subCategories,
+    isFetching,
     isFetchingNextPage,
     isError,
     hasNextPage,
@@ -34,19 +32,13 @@ export function useInfiniteFindAllSubCategories({
     }
   );
 
-  if (isError) {
-    toast.error(
-      "Houve um erro ao buscar as sub-categorias, tente novamente mais tarde!"
-    );
-  }
-
   const formattedSubCategories = subCategories
     ? subCategories.pages.flatMap((page) => page.data)
     : [];
 
   return {
     subCategories: formattedSubCategories,
-    isLoading,
+    isLoading: isFetching && !subCategories,
     isFetchingNextPage,
     isError,
     hasNextPage,

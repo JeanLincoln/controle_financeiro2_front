@@ -23,8 +23,7 @@ export function useDeleteSubCategory() {
       return true;
     } catch (err) {
       console.error("Error deleting sub-category:", err);
-      toast.error("Houve um erro ao excluir a sub-categoria");
-      return false;
+      return "Não foi possível excluir a subcategoria. Tente novamente.";
     }
   }
 

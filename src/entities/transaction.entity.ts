@@ -20,6 +20,9 @@ export interface Transaction {
   createdAt: Date;
   updatedAt: Date;
   userId: number;
+  installmentGroupId?: number | null;
+  installmentNumber?: number | null;
+  installmentGroup?: InstallmentGroup | null;
   origin: Origin;
   categories: Category[];
   subCategories: SubCategory[];
@@ -33,3 +36,18 @@ export type TransactionRanking = {
   amount: string;
   ranking: string;
 }[];
+
+export interface InstallmentGroup {
+  id: number;
+  originalTotalAmount: number;
+  installmentsCount: number;
+  firstTransactionDate: string;
+}
+
+export const InstallmentScope = {
+  SINGLE: "SINGLE",
+  THIS_AND_FOLLOWING: "THIS_AND_FOLLOWING",
+  ALL: "ALL"
+} as const;
+export type InstallmentScope =
+  (typeof InstallmentScope)[keyof typeof InstallmentScope];

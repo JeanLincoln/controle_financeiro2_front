@@ -1,21 +1,23 @@
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { handleInitialRangeDate } from "@/screens/Home/components/BalanceChart/utils/handleInitialDate.utils";
 import { useTransactionsGraphQuery } from "@/store/services/dashboard/dashboard.service";
+import { calendarDateString } from "@/utils/installments.utils";
 
 const { from, to } = handleInitialRangeDate();
-const defaultFrom = from.toISOString();
-const defaultTo = to.toISOString();
+const defaultFrom = calendarDateString(from);
+const defaultTo = calendarDateString(to);
+const calendarRange = z.tuple([z.iso.date(), z.iso.date()]);
 
 export function useGetTransactionGraphData() {
   const [params] = useSearchParams();
 
-  const graphDate = params.get("graphDate");
-
-  const [startDate, endDate] = graphDate
-    ? graphDate.split("_")
-    : [defaultFrom, defaultTo];
+  const { data: dates } = calendarRange.safeParse(
+    params.get("graphDate")?.split("_")
+  );
+  const [startDate, endDate] = dates ?? [defaultFrom, defaultTo];
 
   const {
     data: graphData,
@@ -33,6 +35,10 @@ export function useGetTransactionGraphData() {
   }
 
   return {
+    rangeDate: {
+      from: new Date(`${startDate}T00:00:00`),
+      to: new Date(`${endDate}T00:00:00`)
+    },
     graphData,
     isLoading
   };

@@ -1,18 +1,8 @@
-import { CircleAlert, PackageOpen, Plus } from "lucide-react";
-
-import { Button } from "@/components/Button/Button.component";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle
-} from "@/components/Dialog/Dialog.component";
 import { SubCategoryForm } from "@/components/Form/SubCategory/SubCategory.form";
-import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner.component";
 import type { Category } from "@/entities/category.entity";
 import type { SubCategory } from "@/entities/subCategory.entity";
 
+import { useRelationDialogFocus } from "../../hooks/useRelationDialogFocus.hook";
 import { useSubCategoryRelationSelection } from "../../hooks/useSubCategoryRelationSelection.hook";
 import { RelationDeleteDialog } from "../RelationDeleteDialog/RelationDeleteDialog.component";
 import { RelationListHeader } from "../RelationListHeader/RelationListHeader.component";
@@ -20,25 +10,19 @@ import { RelationListState } from "../RelationListState/RelationListState.compon
 import { RelationOptionCard } from "../RelationOptionCard/RelationOptionCard.component";
 
 type SubCategoryRelationSelectionProps = {
-  categories: Category[];
+  selectedCategories: Category[];
   subCategories: SubCategory[];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  setFetchRef: RelationFetchRef;
 };
 
-type RelationFetchRef =
-  | ((node: HTMLDivElement | HTMLButtonElement | null) => void)
-  | null;
-
 export function SubCategoryRelationSelection({
-  categories,
+  selectedCategories,
   subCategories,
   isLoading,
   isError,
-  onRetry,
-  setFetchRef
+  onRetry
 }: SubCategoryRelationSelectionProps) {
   const {
     subCategoryDialogSubCategory,
@@ -48,7 +32,6 @@ export function SubCategoryRelationSelection({
     handleSubCategoryDialogOpenChange,
     handleSubCategorySuccess,
     subCategoriesIds,
-    categoriesIds,
     toggleSubCategorySelection,
     subCategoryPendingDeletion,
     isDeletingSubCategory,
@@ -56,46 +39,29 @@ export function SubCategoryRelationSelection({
     handleSubCategoryDeletionDialogOpenChange,
     confirmSubCategoryDeletion
   } = useSubCategoryRelationSelection();
-  const selectedCategories = categories.filter((category) =>
-    categoriesIds.includes(category.id)
-  );
-
+  const { rememberTrigger, restoreFocus, createButton } =
+    useRelationDialogFocus();
   return (
-    <div className="space-y-4">
+    <div
+      className="space-y-2"
+      onFocusCapture={rememberTrigger}
+      onPointerDownCapture={rememberTrigger}
+    >
       <RelationListHeader
-        title="Subcategorias"
-        description="Refine ainda mais a organização deste lançamento."
+        ref={createButton}
+        action="Nova subcategoria"
+        description="Selecione uma ou mais."
+        onCreate={openSubCategoryCreationDialog}
+        disabled={selectedCategories.length === 0}
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={openSubCategoryCreationDialog}
+      <RelationListState
+        relation="subCategory"
+        isLoading={isLoading}
+        isError={isError}
+        isEmpty={subCategories.length === 0}
+        onRetry={onRetry}
       >
-        <Plus className="h-4 w-4" />
-        Nova subcategoria
-      </Button>
-      {isLoading ? (
-        <RelationListState
-          icon={<LoadingSpinner variant="orbit" size="lg" />}
-          title="Carregando subcategorias"
-          description="Aguarde enquanto buscamos as subcategorias."
-        />
-      ) : isError ? (
-        <RelationListState
-          icon={<CircleAlert className="text-destructive h-8 w-8" />}
-          title="Não foi possível carregar as subcategorias"
-          description="Tente novamente para exibir as subcategorias disponíveis."
-          retryAction={onRetry}
-        />
-      ) : subCategories.length === 0 ? (
-        <RelationListState
-          icon={<PackageOpen className="text-muted-foreground h-8 w-8" />}
-          title="Nenhuma subcategoria disponível"
-          description="Não há subcategorias vinculadas às categorias selecionadas."
-        />
-      ) : (
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-1 gap-1">
           {subCategories.map((subCategory) => (
             <RelationOptionCard
               key={subCategory.id}
@@ -112,42 +78,29 @@ export function SubCategoryRelationSelection({
               onDelete={() => openSubCategoryDeletionDialog(subCategory)}
             />
           ))}
-          <div ref={setFetchRef} className="h-px w-full" />
         </div>
+      </RelationListState>
+      {isSubCategoryDialogOpen && (
+        <SubCategoryForm
+          onCloseAutoFocus={restoreFocus}
+          onCancel={() => handleSubCategoryDialogOpenChange(false)}
+          categories={
+            subCategoryDialogSubCategory?.categories ?? selectedCategories
+          }
+          subCategory={subCategoryDialogSubCategory?.subCategory}
+          onSuccess={handleSubCategorySuccess}
+        />
       )}
-      <Dialog
-        open={isSubCategoryDialogOpen}
-        onOpenChange={handleSubCategoryDialogOpenChange}
-      >
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {subCategoryDialogSubCategory
-                ? "Editar subcategoria"
-                : "Nova subcategoria"}
-            </DialogTitle>
-            <DialogDescription>
-              {subCategoryDialogSubCategory
-                ? "Atualize os dados desta subcategoria."
-                : "Preencha os dados para criar uma nova subcategoria."}
-            </DialogDescription>
-          </DialogHeader>
-          <SubCategoryForm
-            categories={
-              subCategoryDialogSubCategory?.categories ?? selectedCategories
-            }
-            subCategory={subCategoryDialogSubCategory?.subCategory}
-            onSuccess={handleSubCategorySuccess}
-          />
-        </DialogContent>
-      </Dialog>
-      <RelationDeleteDialog
-        open={subCategoryPendingDeletion !== null}
-        onOpenChange={handleSubCategoryDeletionDialogOpenChange}
-        relationName={subCategoryPendingDeletion?.name}
-        isLoading={isDeletingSubCategory}
-        onConfirm={confirmSubCategoryDeletion}
-      />
+      {subCategoryPendingDeletion && (
+        <RelationDeleteDialog
+          relationType="subcategoria"
+          relationName={subCategoryPendingDeletion.name}
+          onCancel={() => handleSubCategoryDeletionDialogOpenChange(false)}
+          onCloseAutoFocus={restoreFocus}
+          isLoading={isDeletingSubCategory}
+          onConfirm={confirmSubCategoryDeletion}
+        />
+      )}
     </div>
   );
 }

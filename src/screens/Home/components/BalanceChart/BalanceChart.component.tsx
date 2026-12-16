@@ -1,5 +1,3 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import {
@@ -24,79 +22,23 @@ import {
   FormItem,
   FormMessage
 } from "@/components/Form/Form.component";
-import { useAppSearchParams } from "@/hooks/useAppSearchParams.hook";
-import { useGetTransactionGraphData } from "@/store/requests/dashboard/useGetTransactionGraphData.request";
 
 import { BalanceChartEmptyState } from "./BalanceChart.empty-state";
-import {
-  balanceChartSchema,
-  type BalanceChartSchema
-} from "./BalanceChart.schema";
 import { BalanceChartSkeleton } from "./BalanceChart.skeleton";
 import { TRANSACTION_CHART_CONFIG } from "./constants/chartConfig.constant";
-import { handleInitialRangeDate } from "./utils/handleInitialDate.utils";
-
-const { from: defaultFrom, to: defaultTo } = handleInitialRangeDate();
+import { useBalanceChart } from "./hooks/useBalanceChart.hook";
 
 export function BalanceChart() {
-  const { handleAddKey } = useAppSearchParams();
-  const { graphData, isLoading } = useGetTransactionGraphData();
-
-  const form = useForm<BalanceChartSchema>({
-    resolver: zodResolver(balanceChartSchema),
-    defaultValues: {
-      rangeDate: {
-        from: defaultFrom,
-        to: defaultTo
-      }
-    }
-  });
-
-  const onSubmit = (data: BalanceChartSchema) => {
-    const startDate = data.rangeDate.from.toISOString();
-    const endDate = data.rangeDate.to.toISOString();
-
-    handleAddKey({ key: "graphDate", value: `${startDate}_${endDate}` });
-  };
-
-  const isEmpty = !isLoading && graphData && !graphData.data.length;
-  const isLoaded = !isLoading && graphData && !!graphData.data.length;
-
-  const getYAxisDomain = () => {
-    if (!graphData?.data.length) return ["auto", "auto"];
-
-    const allValues = graphData.data.flatMap((item) => [
-      item.income || 0,
-      item.expense || 0,
-      item.balance || 0
-    ]);
-
-    const minValue = Math.min(...allValues);
-    const maxValue = Math.max(...allValues);
-
-    const padding = (maxValue - minValue) * 0.1 || maxValue * 0.1 || 100;
-
-    return [Math.floor(minValue - padding), Math.ceil(maxValue + padding)];
-  };
-
-  const formatDateRange = () => {
-    const from = form.watch("rangeDate.from");
-    const to = form.watch("rangeDate.to");
-
-    if (!from || !to) return "";
-
-    const fromDate = new Date(from).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "short"
-    });
-    const toDate = new Date(to).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    });
-
-    return `${fromDate} - ${toDate}`;
-  };
+  const {
+    form,
+    submitRange,
+    graphData,
+    isLoading,
+    isEmpty,
+    isLoaded,
+    dateRangeLabel,
+    yAxisDomain
+  } = useBalanceChart();
 
   return (
     <>
@@ -128,7 +70,7 @@ export function BalanceChart() {
                   <CardDescription className="text-xs">
                     Visualize entradas, saídas e saldo ao longo do tempo
                   </CardDescription>
-                  {formatDateRange() && (
+                  {dateRangeLabel && (
                     <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
                       <svg
                         className="h-3 w-3"
@@ -143,7 +85,7 @@ export function BalanceChart() {
                           d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                         />
                       </svg>
-                      <span className="font-medium">{formatDateRange()}</span>
+                      <span className="font-medium">{dateRangeLabel}</span>
                     </div>
                   )}
                 </div>
@@ -159,7 +101,7 @@ export function BalanceChart() {
                           rangeDate={field.value}
                           onSelectDate={(value) => {
                             field.onChange(value);
-                            form.handleSubmit(onSubmit)();
+                            void submitRange();
                           }}
                         />
                       </FormControl>
@@ -259,6 +201,7 @@ export function BalanceChart() {
                       tickFormatter={(value) => {
                         const date = new Date(value);
                         return date.toLocaleDateString("pt-BR", {
+                          timeZone: "UTC",
                           day: "2-digit",
                           month: "short"
                         });
@@ -272,7 +215,7 @@ export function BalanceChart() {
                       tickLine={false}
                       axisLine={false}
                       tickMargin={10}
-                      domain={getYAxisDomain()}
+                      domain={yAxisDomain}
                       tick={{
                         fontSize: 12,
                         width: 70,

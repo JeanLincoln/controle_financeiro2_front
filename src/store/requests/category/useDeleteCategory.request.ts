@@ -14,8 +14,7 @@ export function useDeleteCategory() {
       return true;
     } catch (err) {
       console.error("Error deleting category:", err);
-      toast.error("Houve um erro ao excluir a categoria");
-      return false;
+      return "Não foi possível excluir a categoria. Tente novamente.";
     }
   }
 

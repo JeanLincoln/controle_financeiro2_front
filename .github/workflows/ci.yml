@@ -42,8 +42,21 @@ jobs:
       - name: Run ESLint
         run: pnpm lint
 
+      - name: Run frontend tests
+        run: pnpm test
+
       - name: Build application
         run: pnpm build
+
+      - name: Upload frontend build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
 
   Deploy:
     needs: CI
@@ -59,23 +72,16 @@ jobs:
     env:
       AWS_FRONTEND_BUCKET: ${{ secrets.AWS_FRONTEND_BUCKET }}
       AWS_CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
-      VITE_API_URL: ${{ vars.VITE_API_URL }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Download validated frontend build
+        uses: actions/download-artifact@v8
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          name: frontend-dist-${{ github.sha }}
+          path: dist
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
@@ -85,4 +91,4 @@ jobs:
           mask-aws-account-id: true
 
       - name: Deploy frontend
-        run: pnpm deploy:aws
+        run: bash scripts/deploy-aws.sh --from-build

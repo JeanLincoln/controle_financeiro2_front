@@ -20,19 +20,21 @@ export type CreateOrUpdateOrigin = Omit<
 type UseOriginFormProps = {
   origin?: OriginFormOrigin;
   successCallback?: (origin?: Origin) => void;
-  errorCallback?: () => void;
 };
 
 export function useOriginForm({
   origin,
-  successCallback,
-  errorCallback
+  successCallback
 }: UseOriginFormProps = {}) {
   const form = useForm({
     resolver: zodResolver(OriginFormSchema),
     defaultValues: useMemo(() => originFormDefaultValues(origin), [origin])
   });
 
+  const errorCallback = () =>
+    form.setError("root", {
+      message: "Não foi possível salvar a origem. Tente novamente."
+    });
   const { handleCreateOrigin, isLoading: isCreating } = useOriginCreate({
     successCallback,
     errorCallback
@@ -42,15 +44,12 @@ export function useOriginForm({
     errorCallback
   });
 
-  const colorWatch = form.watch("color");
-
   const onSubmit = (data: CreateOrUpdateOrigin) => {
     if (origin) {
-      handleUpdateOrigin(origin.id, data);
-      return;
+      return handleUpdateOrigin(origin.id, data);
     }
 
-    handleCreateOrigin(data);
+    return handleCreateOrigin(data);
   };
 
   const isLoading = isCreating || isUpdating;
@@ -61,7 +60,6 @@ export function useOriginForm({
 
   return {
     form,
-    colorWatch,
     onSubmit,
     isLoading
   };

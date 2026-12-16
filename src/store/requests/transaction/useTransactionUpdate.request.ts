@@ -1,9 +1,9 @@
 import { toast } from "sonner";
 
-import type { TransactionFormValues } from "@/components/Form/Transaction/hooks/useTransactionForm.hook";
 import { useAppDispatch } from "@/store";
 import { DashboardService } from "@/store/services/dashboard/dashboard.service";
 import { useUpdateTransactionMutation } from "@/store/services/transaction/transaction.service";
+import type { UpdateTransactionParams } from "@/store/services/transaction/transactionService.types";
 import { handleRequest } from "@/utils/handleRequest.utils";
 
 type UseTransactionUpdateProps = {
@@ -18,27 +18,21 @@ export function useTransactionUpdate({
   const dispatch = useAppDispatch();
   const [updateTransaction, { isLoading }] = useUpdateTransactionMutation();
 
-  async function handleUpdateTransaction(
-    transactionId: number,
-    transactionData: TransactionFormValues
-  ) {
+  async function handleUpdateTransaction(transaction: UpdateTransactionParams) {
     const [error] = await handleRequest(
-      updateTransaction({
-        ...transactionData,
-        id: transactionId,
-        transactionDate: new Date(transactionData.transactionDate).toISOString()
-      }).unwrap()
+      updateTransaction(transaction).unwrap()
     );
 
     if (error) {
       toast.error("Houve um erro ao atualizar a transação");
       errorCallback?.();
-      return;
+      return false;
     }
 
     toast.success("Transação atualizada com sucesso");
     dispatch(DashboardService.util.invalidateTags(["Balance"]));
     successCallback();
+    return true;
   }
 
   return { handleUpdateTransaction, isLoading };

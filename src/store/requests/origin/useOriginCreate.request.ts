@@ -12,7 +12,7 @@ type UseOriginCreateProps = {
 
 export function useOriginCreate({
   successCallback,
-  errorCallback
+  errorCallback = () => toast.error("Houve um erro ao criar a origem")
 }: UseOriginCreateProps = {}) {
   const [createOrigin, { isLoading }] = useCreateOriginMutation();
 
@@ -22,8 +22,7 @@ export function useOriginCreate({
     );
 
     if (error) {
-      toast.error("Houve um erro ao criar a origem");
-      errorCallback?.();
+      errorCallback();
       return;
     }
 

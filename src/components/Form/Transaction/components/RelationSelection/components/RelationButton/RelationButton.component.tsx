@@ -1,37 +1,50 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/utils/cn.utils";
 
-type RelationButtonProps = {
+interface RelationButtonProps extends ComponentProps<"button"> {
   icon: ReactNode;
   title: string;
   isOpen: boolean;
-  isDisabled?: boolean;
   required?: boolean;
-  onClick: () => void;
-};
+}
 
 export function RelationButton({
   icon,
   title,
   isOpen,
-  isDisabled = false,
-  required = false,
-  onClick
+  required,
+  children,
+  ...props
 }: RelationButtonProps) {
   return (
     <button
       type="button"
       aria-expanded={isOpen}
-      disabled={isDisabled}
-      onClick={onClick}
-      className={cn(
-        "bg-card border-border hover:border-primary/50 focus-visible:ring-ring flex items-center justify-center gap-2 rounded-xl border px-4 py-3 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-        isOpen && "border-primary bg-primary/5 text-primary"
-      )}
+      className="hover:bg-accent flex min-h-14 w-full items-center gap-3 rounded-md px-2 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:hover:bg-transparent"
+      {...props}
     >
       {icon}
-      {title} {required && <span className="text-destructive text-xs">*</span>}
+      <span className="min-w-0 flex-1 space-y-0.5">
+        <span className="block text-sm font-medium">
+          {title}
+          {required && (
+            <span className="text-destructive">
+              {" "}
+              *<span className="sr-only"> obrigatória</span>
+            </span>
+          )}
+        </span>
+        {children}
+      </span>
+      <ChevronDown
+        aria-hidden="true"
+        className={cn(
+          "text-muted-foreground size-4 shrink-0 transition-transform",
+          isOpen && "rotate-180"
+        )}
+      />
     </button>
   );
 }

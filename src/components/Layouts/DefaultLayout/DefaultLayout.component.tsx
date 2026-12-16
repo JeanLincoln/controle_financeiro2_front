@@ -1,17 +1,32 @@
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useMatches } from "react-router";
+
+import { cn } from "@/utils/cn.utils";
 
 import { Aside } from "./Aside/Aside.component";
 
 function DefaultLayout() {
   const location = useLocation();
+  const mobileNavigation = useMatches().some(
+    ({ handle }) => handle === "mobileNavigation"
+  );
 
   return (
     <div className="bg-background min-h-screen">
-      <Aside />
-      <main className="min-h-screen w-full pl-24 transition-all duration-300 ease-in-out peer-hover:pl-54">
+      <Aside mobileNavigation={mobileNavigation} />
+      <main
+        className={cn(
+          "min-h-screen w-full transition-all duration-300 ease-in-out",
+          mobileNavigation
+            ? "motion-reduce:transition-none sm:pl-24 sm:peer-hover:pl-54"
+            : "pl-24 peer-hover:pl-54"
+        )}
+      >
         <div
           key={location.pathname}
-          className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+          className={cn(
+            "animate-in fade-in slide-in-from-bottom-4 duration-500",
+            mobileNavigation && "motion-reduce:animate-none"
+          )}
         >
           <Outlet />
         </div>
