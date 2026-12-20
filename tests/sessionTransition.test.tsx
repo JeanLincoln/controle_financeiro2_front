@@ -82,6 +82,24 @@ test("abre o login sem buscar dados privados quando não há sessão", async () 
   expect(fetch).not.toHaveBeenCalled();
 });
 
+test("redireciona para o login quando o dashboard recebe 401 sem logout pendente", async () => {
+  const fetch = vi.fn((request: Request) => {
+    if (new URL(request.url).pathname !== "/dashboard/transaction-graph") {
+      throw new Error(`Requisição inesperada: ${request.url}`);
+    }
+    return Promise.resolve(
+      Response.json({ message: "Unauthorized" }, { status: 401 })
+    );
+  });
+  vi.stubGlobal("fetch", fetch);
+
+  renderApp(firstUser);
+
+  await screen.findByRole("button", { name: "Entrar" });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+});
+
 test("aguarda o logout quando uma consulta recebe 401 e busca novamente no próximo login", async () => {
   const graph = deferResponse();
   const logout = deferResponse();
