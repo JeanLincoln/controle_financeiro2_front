@@ -1,8 +1,12 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 
 import type { Transaction } from "@/entities/transaction.entity";
+import type { SessionQueryArgs } from "@/store/services/services.types";
 
-import { baseQueryWithAuth } from "../../config/base-query";
+import {
+  baseQueryWithAuth,
+  invalidatesSessionTag
+} from "../../config/base-query";
 import { CACHE_TIME_INTERVALS } from "../services.constants";
 import type { PaginationResponse } from "../services.types";
 import type {
@@ -21,15 +25,17 @@ import type {
 export const TransactionService = createApi({
   reducerPath: "transaction-service",
   baseQuery: baseQueryWithAuth,
+  refetchOnReconnect: true,
   tagTypes: ["Transaction"],
   refetchOnMountOrArgChange: CACHE_TIME_INTERVALS.THIRTY_MINUTES,
   keepUnusedDataFor: CACHE_TIME_INTERVALS.FIVE_MINUTES,
   endpoints: (builder) => ({
     findAllTransactions: builder.query<
       TransactionFindAllResponse,
-      TransactionFindAllParams
+      SessionQueryArgs<TransactionFindAllParams>
     >({
-      query: (params) => ({
+      query: ({ sessionKey, params }) => ({
+        sessionKey,
         method: "GET",
         url: "/transaction",
         params
@@ -81,9 +87,10 @@ export const TransactionService = createApi({
     }),
     findTransactionById: builder.query<
       TransactionFindByIdResponse,
-      TransactionFindByIdParams
+      SessionQueryArgs<TransactionFindByIdParams>
     >({
-      query: ({ id }) => ({
+      query: ({ sessionKey, params: { id } }) => ({
+        sessionKey,
         method: "GET",
         url: `/transaction/${id}`
       }),
@@ -91,9 +98,10 @@ export const TransactionService = createApi({
     }),
     findInstallmentGroup: builder.query<
       InstallmentGroupResponse,
-      InstallmentGroupParams
+      SessionQueryArgs<InstallmentGroupParams>
     >({
-      query: ({ groupId, ...params }) => ({
+      query: ({ sessionKey, params: { groupId, ...params } }) => ({
+        sessionKey,
         method: "GET",
         url: `/transaction/installments/${groupId}`,
         params
@@ -109,7 +117,7 @@ export const TransactionService = createApi({
         url: "/transaction",
         body: transaction
       }),
-      invalidatesTags: ["Transaction"]
+      invalidatesTags: invalidatesSessionTag("Transaction")
     }),
     updateTransaction: builder.mutation<void, UpdateTransactionParams>({
       query: ({ id, scope, changeAmount, changeDate, ...body }) => ({
@@ -118,7 +126,7 @@ export const TransactionService = createApi({
         params: { scope, changeAmount, changeDate },
         body
       }),
-      invalidatesTags: ["Transaction"]
+      invalidatesTags: invalidatesSessionTag("Transaction")
     }),
     deleteTransaction: builder.mutation<void, DeleteTransactionParams>({
       query: ({ id, scope }) => ({
@@ -126,7 +134,7 @@ export const TransactionService = createApi({
         url: `/transaction/${id}`,
         params: { scope }
       }),
-      invalidatesTags: ["Transaction"]
+      invalidatesTags: invalidatesSessionTag("Transaction")
     })
   })
 });

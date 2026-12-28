@@ -1,3 +1,4 @@
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindTransactionByIdQuery } from "@/store/services/transaction/transaction.service";
 
 type UseFindTransactionByIdProps = {
@@ -11,7 +12,9 @@ export function useFindTransactionById({ id }: UseFindTransactionByIdProps) {
     isFetching,
     isError,
     refetch
-  } = useFindTransactionByIdQuery({ id: Number(id) }, { skip: !id });
+  } = useFindTransactionByIdQuery(useSessionQueryArgs({ id: Number(id) }), {
+    skip: !id
+  });
 
   return {
     transaction: id ? transaction : undefined,

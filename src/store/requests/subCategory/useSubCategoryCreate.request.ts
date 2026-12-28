@@ -1,9 +1,8 @@
 import { toast } from "sonner";
 
 import type { CreateOrUpdateSubCategory } from "@/components/Form/SubCategory/hooks/useSubCategoryForm.hook";
-import { useAppDispatch } from "@/store";
+import { useSessionRequest } from "@/store/hooks/useSession.hook";
 import { useCreateSubCategoryMutation } from "@/store/services/subCategory/subCategory.service";
-import { handleRequest } from "@/utils/handleRequest.utils";
 
 type UseSubCategoryCreateProps = {
   successCallback: () => void;
@@ -14,7 +13,7 @@ export function useSubCategoryCreate({
   successCallback,
   errorCallback = () => toast.error("Houve um erro ao criar a sub-categoria")
 }: UseSubCategoryCreateProps) {
-  const dispatch = useAppDispatch();
+  const runSessionRequest = useSessionRequest();
   const [createSubCategory, { isLoading }] = useCreateSubCategoryMutation();
 
   async function handleCreateSubCategory(
@@ -26,18 +25,17 @@ export function useSubCategoryCreate({
       categoryId
     };
 
-    const [error] = await handleRequest(createSubCategory(payload).unwrap());
-
-    if (error) {
-      errorCallback();
-      return;
-    }
-    dispatch({
-      type: "sub-category-service/invalidateTags",
-      payload: ["SubCategory"]
-    });
-    toast.success("Sub-categoria criada com sucesso");
-    successCallback();
+    return runSessionRequest(
+      () => createSubCategory(payload),
+      ([error]) => {
+        if (error) {
+          errorCallback();
+          return;
+        }
+        toast.success("Sub-categoria criada com sucesso");
+        successCallback();
+      }
+    );
   }
 
   return { handleCreateSubCategory, isLoading };

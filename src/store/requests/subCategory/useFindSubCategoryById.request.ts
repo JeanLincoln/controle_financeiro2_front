@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindByIdSubCategoryQuery } from "@/store/services/subCategory/subCategory.service";
 import type { SubCategoryIdParams } from "@/store/services/subCategory/subCategoryService.types";
 
@@ -15,7 +16,10 @@ export function useFindSubCategoryById({
     isFetching,
     isError
   } = useFindByIdSubCategoryQuery(
-    { categoryId: categoryId!, subCategoryId: subCategoryId! },
+    useSessionQueryArgs({
+      categoryId: categoryId!,
+      subCategoryId: subCategoryId!
+    }),
     { skip: !categoryId || !subCategoryId }
   );
 

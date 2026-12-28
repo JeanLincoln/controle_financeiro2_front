@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindAllSubCategoriesQuery } from "@/store/services/subCategory/subCategory.service";
 import type { SubCategoryFindAllParams } from "@/store/services/subCategory/subCategoryService.types";
 
@@ -13,7 +14,7 @@ export function useFindAllSubCategories() {
     isLoading,
     isFetching,
     isError
-  } = useFindAllSubCategoriesQuery(filters, {
+  } = useFindAllSubCategoriesQuery(useSessionQueryArgs(filters), {
     skip: !filters.categoriesIds.length
   });
 

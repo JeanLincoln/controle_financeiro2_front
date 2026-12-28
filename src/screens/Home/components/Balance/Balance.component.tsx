@@ -5,13 +5,18 @@ import {
   CardHeader,
   CardTitle
 } from "@/components/Card/Card.component";
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useBalanceQuery } from "@/store/services/dashboard/dashboard.service";
 
 import { BalanceSkeleton } from "./Balance.skeleton";
 import { BalanceCard } from "./BalanceCard/BalanceCard.component";
 
 export function Balance() {
-  const { data: balance, isLoading, isError } = useBalanceQuery();
+  const {
+    data: balance,
+    isLoading,
+    isError
+  } = useBalanceQuery(useSessionQueryArgs(undefined));
 
   const balanceIsLoaded = !isLoading && !!balance;
 

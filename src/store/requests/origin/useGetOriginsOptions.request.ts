@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useGetOriginsOptionsInfiniteQuery } from "@/store/services/origin/origin.service";
 import type { OriginOptionsParams } from "@/store/services/origin/originService.types";
 import {
@@ -22,7 +23,9 @@ export function useGetInfiniteOriginOptions({
     isError,
     fetchNextPage,
     hasNextPage
-  } = useGetOriginsOptionsInfiniteQuery({ sortOrder, search });
+  } = useGetOriginsOptionsInfiniteQuery(
+    useSessionQueryArgs({ sortOrder, search })
+  );
 
   if (isError) {
     toast.error("Houve um erro ao buscar as opções de origem.");

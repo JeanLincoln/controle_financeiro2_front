@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import {
   SortOrder,
   type OmitPagination
@@ -23,11 +24,9 @@ export function useGetInfiniteSubCategoryOptions({
     isError,
     fetchNextPage,
     hasNextPage
-  } = useGetSubCategoriesOptionsInfiniteQuery({
-    categoriesIds,
-    sortOrder,
-    search
-  });
+  } = useGetSubCategoriesOptionsInfiniteQuery(
+    useSessionQueryArgs({ categoriesIds, sortOrder, search })
+  );
 
   if (isError) {
     toast.error("Houve um erro ao buscar as opções de sub-categorias.");

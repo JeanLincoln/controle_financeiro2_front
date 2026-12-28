@@ -1,8 +1,8 @@
 import { toast } from "sonner";
 
 import type { CreateOrUpdateOrigin } from "@/components/Form/Origin/hooks/useOriginForm.hook";
+import { useSessionRequest } from "@/store/hooks/useSession.hook";
 import { useUpdateOriginMutation } from "@/store/services/origin/origin.service";
-import { handleRequest } from "@/utils/handleRequest.utils";
 
 type UseOriginUpdateProps = {
   successCallback?: () => void;
@@ -13,22 +13,24 @@ export function useOriginUpdate({
   successCallback,
   errorCallback = () => toast.error("Houve um erro ao atualizar a origem")
 }: UseOriginUpdateProps = {}) {
+  const runSessionRequest = useSessionRequest();
   const [updateOrigin, { isLoading }] = useUpdateOriginMutation();
 
   async function handleUpdateOrigin(
     originId: number,
     originData: CreateOrUpdateOrigin
   ) {
-    const [error] = await handleRequest(
-      updateOrigin({ id: originId, ...originData }).unwrap()
+    return runSessionRequest(
+      () => updateOrigin({ id: originId, ...originData }),
+      ([error]) => {
+        if (error) {
+          errorCallback();
+          return;
+        }
+        toast.success("Origem atualizada com sucesso");
+        successCallback?.();
+      }
     );
-
-    if (error) {
-      errorCallback();
-      return;
-    }
-    toast.success("Origem atualizada com sucesso");
-    successCallback?.();
   }
 
   return { handleUpdateOrigin, isLoading };

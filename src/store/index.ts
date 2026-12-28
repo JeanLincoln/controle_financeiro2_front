@@ -3,41 +3,28 @@ import {
   useSelector,
   type TypedUseSelectorHook
 } from "react-redux";
-import { configureStore, type UnknownAction } from "@reduxjs/toolkit";
-import {
-  persistReducer,
-  persistStore,
-  type PersistConfig
-} from "redux-persist";
-import type { PersistPartial } from "redux-persist/es/persistReducer";
-import storage from "redux-persist/lib/storage";
+import { configureStore } from "@reduxjs/toolkit";
+import { setupListeners } from "@reduxjs/toolkit/query";
+import { persistReducer, persistStore } from "redux-persist";
 
-import middleware from "./config/middleware";
-import { reducer, type RootState } from "./config/reducers";
-import { ShowAndHideReducer } from "./slices/showAndHide/showAndHide.slice";
-
-const persistConfig: PersistConfig<RootState> = {
-  key: "root",
-  storage: storage,
-  blacklist: [ShowAndHideReducer.name]
-};
-
-const persistedReducer = persistReducer(persistConfig, reducer);
-type PersistedRootState = RootState & PersistPartial;
+import { apiServices } from "./config/middleware";
+import { persistSessionConfig } from "./config/persist-session";
+import { reducer } from "./config/reducers";
+import { sessionCleanupMiddleware } from "./config/sessionCleanup.middleware";
 
 export const makeStore = () => {
-  return configureStore<
-    PersistedRootState,
-    UnknownAction,
-    ReturnType<typeof middleware>
-  >({
-    reducer: persistedReducer,
-    middleware
+  return configureStore({
+    reducer: persistReducer(persistSessionConfig, reducer),
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware({ serializableCheck: false })
+        .prepend(sessionCleanupMiddleware)
+        .concat(apiServices.map((service) => service.middleware))
   });
 };
 
 export const store = makeStore();
 export const persistor = persistStore(store);
+setupListeners(store.dispatch);
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type AppDispatch = AppStore["dispatch"];

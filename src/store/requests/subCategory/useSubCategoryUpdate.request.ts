@@ -1,9 +1,8 @@
 import { toast } from "sonner";
 
 import type { CreateOrUpdateSubCategory } from "@/components/Form/SubCategory/hooks/useSubCategoryForm.hook";
-import { useAppDispatch } from "@/store";
+import { useSessionRequest } from "@/store/hooks/useSession.hook";
 import { useUpdateSubCategoryMutation } from "@/store/services/subCategory/subCategory.service";
-import { handleRequest } from "@/utils/handleRequest.utils";
 
 type UseSubCategoryUpdateProps = {
   successCallback: () => void;
@@ -15,7 +14,7 @@ export function useSubCategoryUpdate({
   errorCallback = () =>
     toast.error("Houve um erro ao atualizar a sub-categoria")
 }: UseSubCategoryUpdateProps) {
-  const dispatch = useAppDispatch();
+  const runSessionRequest = useSessionRequest();
   const [updateSubCategory, { isLoading }] = useUpdateSubCategoryMutation();
 
   async function handleUpdateSubCategory(
@@ -29,19 +28,18 @@ export function useSubCategoryUpdate({
       id: subCategoryId
     };
 
-    const [error] = await handleRequest(updateSubCategory(payload).unwrap());
+    return runSessionRequest(
+      () => updateSubCategory(payload),
+      ([error]) => {
+        if (error) {
+          errorCallback();
+          return;
+        }
 
-    if (error) {
-      errorCallback();
-      return;
-    }
-
-    dispatch({
-      type: "sub-category-service/invalidateTags",
-      payload: ["SubCategory"]
-    });
-    toast.success("Sub-categoria atualizada com sucesso");
-    successCallback();
+        toast.success("Sub-categoria atualizada com sucesso");
+        successCallback();
+      }
+    );
   }
 
   return { handleUpdateSubCategory, isLoading };

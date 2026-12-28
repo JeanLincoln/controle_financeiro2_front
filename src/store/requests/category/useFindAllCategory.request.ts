@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindAllCategoriesQuery } from "@/store/services/category/category.service";
 import type { CategoryFindAllParams } from "@/store/services/category/categoryService.types";
 import { SortOrder } from "@/store/services/services.types";
@@ -17,7 +18,7 @@ export function useFindAllCategories() {
     isLoading,
     isFetching,
     isError
-  } = useFindAllCategoriesQuery(filters);
+  } = useFindAllCategoriesQuery(useSessionQueryArgs(filters));
 
   if (isError) {
     toast.error(

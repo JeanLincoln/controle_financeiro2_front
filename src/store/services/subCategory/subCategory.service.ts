@@ -1,6 +1,10 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 
-import { baseQueryWithAuth } from "@/store/config/base-query";
+import {
+  baseQueryWithAuth,
+  invalidatesSessionTag
+} from "@/store/config/base-query";
+import type { SessionQueryArgs } from "@/store/services/services.types";
 
 import {
   CACHE_TIME_INTERVALS,
@@ -22,15 +26,17 @@ import type {
 export const SubCategoryService = createApi({
   reducerPath: "sub-category-service",
   baseQuery: baseQueryWithAuth,
+  refetchOnReconnect: true,
   tagTypes: ["SubCategory"],
   refetchOnMountOrArgChange: CACHE_TIME_INTERVALS.TWO_MINUTES,
   keepUnusedDataFor: CACHE_TIME_INTERVALS.THIRTY_SECONDS,
   endpoints: (builder) => ({
     findAllSubCategories: builder.query<
       SubCategoryFindAllResponse,
-      SubCategoryFindAllParams
+      SessionQueryArgs<SubCategoryFindAllParams>
     >({
-      query: (params) => ({
+      query: ({ sessionKey, params }) => ({
+        sessionKey,
         method: "GET",
         url: `/sub-categories`,
         params
@@ -39,25 +45,27 @@ export const SubCategoryService = createApi({
     }),
     infiniteFindAllSubCategories: builder.infiniteQuery<
       SubCategoryFindAllResponse,
-      OmitPagination<SubCategoryFindAllParams>,
+      SessionQueryArgs<OmitPagination<SubCategoryFindAllParams>>,
       PaginationProps
     >({
       infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg }) => ({
+      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
+        sessionKey,
         method: "GET",
         url: "/sub-categories",
         params: {
           ...pageParam,
-          ...queryArg
+          ...params
         }
       }),
       providesTags: ["SubCategory"]
     }),
     findByIdSubCategory: builder.query<
       FindByIdSubCategoryResponse,
-      FindByIdSubCategoryParams
+      SessionQueryArgs<FindByIdSubCategoryParams>
     >({
-      query: ({ categoryId, subCategoryId }) => ({
+      query: ({ sessionKey, params: { categoryId, subCategoryId } }) => ({
+        sessionKey,
         method: "GET",
         url: `/sub-categories/${categoryId}/${subCategoryId}`
       }),
@@ -65,16 +73,17 @@ export const SubCategoryService = createApi({
     }),
     getSubCategoriesOptions: builder.infiniteQuery<
       SubCategoryOptionsResponse,
-      OmitPagination<SubCategoryOptionsParams>,
+      SessionQueryArgs<OmitPagination<SubCategoryOptionsParams>>,
       PaginationProps
     >({
       infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg }) => ({
+      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
+        sessionKey,
         method: "GET",
         url: "/sub-categories/options",
         params: {
           ...pageParam,
-          ...queryArg
+          ...params
         }
       }),
       providesTags: ["SubCategory"]
@@ -85,7 +94,7 @@ export const SubCategoryService = createApi({
         url: `/sub-categories/${categoryId}`,
         body: rest
       }),
-      invalidatesTags: ["SubCategory"]
+      invalidatesTags: invalidatesSessionTag("SubCategory")
     }),
     updateSubCategory: builder.mutation<void, UpdateSubCategoryParams>({
       query: ({ categoryId, id, ...rest }) => ({
@@ -93,14 +102,14 @@ export const SubCategoryService = createApi({
         url: `/sub-categories/${categoryId}/${id}`,
         body: rest
       }),
-      invalidatesTags: ["SubCategory"]
+      invalidatesTags: invalidatesSessionTag("SubCategory")
     }),
     deleteSubCategory: builder.mutation<void, DeleteSubCategoryParams>({
       query: ({ categoryId, subCategoryId }) => ({
         method: "DELETE",
         url: `/sub-categories/${categoryId}/${subCategoryId}`
       }),
-      invalidatesTags: ["SubCategory"]
+      invalidatesTags: invalidatesSessionTag("SubCategory")
     })
   })
 });

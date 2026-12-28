@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useInfiniteFindAllCategoriesInfiniteQuery } from "@/store/services/category/category.service";
 import type { CategoryFindAllParams } from "@/store/services/category/categoryService.types";
 import {
@@ -30,7 +31,7 @@ export function useInfiniteFindAllCategories(
     hasNextPage,
     fetchNextPage,
     refetch
-  } = useInfiniteFindAllCategoriesInfiniteQuery(filters);
+  } = useInfiniteFindAllCategoriesInfiniteQuery(useSessionQueryArgs(filters));
 
   const formattedCategories = categories
     ? categories.pages.flatMap((page) => page.data)

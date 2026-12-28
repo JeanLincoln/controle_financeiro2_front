@@ -2,6 +2,7 @@ import type {
   InstallmentScope,
   Transaction
 } from "@/entities/transaction.entity";
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindInstallmentGroupQuery } from "@/store/services/transaction/transaction.service";
 import { selectInstallments } from "@/utils/installments.utils";
 
@@ -14,18 +15,18 @@ export function useInstallmentSelection(
   const groupId = transaction?.installmentGroupId ?? 0;
   const hasGroup = Boolean(groupId);
   const firstPage = useFindInstallmentGroupQuery(
-    { groupId, page: 1, limit: INSTALLMENTS_PER_PAGE },
+    useSessionQueryArgs({ groupId, page: 1, limit: INSTALLMENTS_PER_PAGE }),
     { skip: !hasGroup }
   );
   const remainingCount = firstPage.currentData?.remainingCount ?? 0;
   const needsSecondPage = remainingCount > INSTALLMENTS_PER_PAGE;
   const needsThirdPage = remainingCount > INSTALLMENTS_PER_PAGE * 2;
   const secondPage = useFindInstallmentGroupQuery(
-    { groupId, page: 2, limit: INSTALLMENTS_PER_PAGE },
+    useSessionQueryArgs({ groupId, page: 2, limit: INSTALLMENTS_PER_PAGE }),
     { skip: !hasGroup || !needsSecondPage }
   );
   const thirdPage = useFindInstallmentGroupQuery(
-    { groupId, page: 3, limit: INSTALLMENTS_PER_PAGE },
+    useSessionQueryArgs({ groupId, page: 3, limit: INSTALLMENTS_PER_PAGE }),
     { skip: !hasGroup || !needsThirdPage }
   );
   const activeQueries = [

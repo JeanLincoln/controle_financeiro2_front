@@ -2,8 +2,17 @@
 
 import { Provider } from "react-redux";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { persistStore } from "redux-persist";
+import { PersistGate } from "redux-persist/integration/react";
 import { toast } from "sonner";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -12,7 +21,10 @@ import type { User } from "@/entities/user.entity";
 import { LoginForm } from "@/screens/Login/components/LoginForm/LoginForm.component";
 import { makeStore } from "@/store";
 import { useGetTransactionGraphData } from "@/store/requests/dashboard/useGetTransactionGraphData.request";
-import { AuthActions } from "@/store/slices/auth/auth.slice";
+import { useUserUpdate } from "@/store/requests/user/useUserUpdate.request";
+import { DashboardService } from "@/store/services/dashboard/dashboard.service";
+import { UserService } from "@/store/services/user/user.service";
+import { AuthActions, selectSessionKey } from "@/store/slices/auth/auth.slice";
 
 vi.hoisted(() => {
   vi.stubEnv("VITE_API_URL", "https://api.example.test");
@@ -22,6 +34,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.localStorage.removeItem("persist:root");
 });
 
 const date = new Date("2026-12-01T00:00:00Z");
@@ -42,7 +55,14 @@ const secondUser: User = {
 
 function Dashboard() {
   const { graphData } = useGetTransactionGraphData();
-  return <h1>{graphData ? "Gráfico carregado" : "Dashboard"}</h1>;
+  return (
+    <>
+      <h1>{graphData ? "Gráfico carregado" : "Dashboard"}</h1>
+      {graphData?.data.map(({ date, balance }) => (
+        <p key={date}>Saldo {balance}</p>
+      ))}
+    </>
+  );
 }
 
 function renderApp(user?: User) {
@@ -62,6 +82,7 @@ function renderApp(user?: User) {
       <RouterProvider router={router} />
     </Provider>
   );
+  return store;
 }
 
 function deferResponse() {
@@ -70,6 +91,12 @@ function deferResponse() {
     resolve.mockImplementation(finish);
   });
   return { promise, resolve };
+}
+
+function graphResponse(balance: number) {
+  return Response.json({
+    data: [{ date: "2026-12-01", expense: 0, income: balance, balance }]
+  });
 }
 
 test("abre o login sem buscar dados privados quando não há sessão", async () => {
@@ -147,4 +174,276 @@ test("aguarda o logout quando uma consulta recebe 401 e busca novamente no próx
   await screen.findByRole("heading", { name: "Gráfico carregado" });
   expect(graphRequest).toHaveBeenCalledTimes(2);
   expect(errorToast).not.toHaveBeenCalled();
+});
+
+test("descarta todos os serviços antigos antes de liberar a renderização e mantém novas consultas apenas em memória", async () => {
+  const store = makeStore();
+  const serviceKeys = Object.keys(store.getState()).filter((key) =>
+    key.endsWith("-service")
+  );
+  window.localStorage.setItem(
+    "persist:root",
+    JSON.stringify({
+      ...Object.fromEntries(
+        serviceKeys.map((key) => [
+          key,
+          JSON.stringify({ queries: { old: { data: "saldo antigo" } } })
+        ])
+      ),
+      auth: JSON.stringify({
+        user: { ...firstUser, permissions: ["obsolete"] }
+      }),
+      _persist: JSON.stringify({ version: -1, rehydrated: true })
+    })
+  );
+  window.localStorage.setItem("theme", "dark");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.resolve(graphResponse(200)))
+  );
+  const persistor = persistStore(store);
+  const diskAtFirstRender = vi.fn(() =>
+    window.localStorage.getItem("persist:root")
+  );
+
+  try {
+    function PersistedContent() {
+      diskAtFirstRender();
+      return <Dashboard />;
+    }
+    const router = createMemoryRouter([
+      { path: "/", Component: PersistedContent }
+    ]);
+    render(
+      <Provider store={store}>
+        <PersistGate persistor={persistor}>
+          <RouterProvider router={router} />
+        </PersistGate>
+      </Provider>
+    );
+    await screen.findByText("Saldo 200");
+    const firstRenderStorage = diskAtFirstRender.mock.results[0].value;
+    const firstRenderState = firstRenderStorage
+      ? JSON.parse(firstRenderStorage)
+      : {};
+    for (const key of serviceKeys) {
+      expect(firstRenderState).not.toHaveProperty(key);
+    }
+    expect(store.getState().auth.user).toMatchObject({ id: firstUser.id });
+    expect(store.getState().auth.user).not.toHaveProperty("permissions");
+    await persistor.flush();
+    const persisted = JSON.parse(window.localStorage.getItem("persist:root")!);
+    expect(Object.keys(persisted).sort()).toEqual(["_persist", "auth"]);
+    expect(window.localStorage.getItem("persist:root")).not.toContain(
+      "obsolete"
+    );
+    expect(window.localStorage.getItem("theme")).toBe("dark");
+  } finally {
+    persistor.pause();
+    window.localStorage.removeItem("theme");
+  }
+});
+
+test("descarta armazenamento corrompido e termina a reidratação sem abrir uma sessão", async () => {
+  const store = makeStore();
+  window.localStorage.setItem("persist:root", "{dados inválidos");
+  const persistor = persistStore(store);
+
+  try {
+    await waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+    expect(store.getState().auth.user).toBeNull();
+    await persistor.flush();
+    const persisted = JSON.parse(window.localStorage.getItem("persist:root")!);
+    expect(JSON.parse(persisted.auth)).toEqual({ user: null });
+  } finally {
+    persistor.pause();
+  }
+});
+
+test("trocar de conta descarta a tela e o cache anteriores e revalida a consulta no retorno da conexão", async () => {
+  const pending = deferResponse();
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockImplementationOnce(async () => graphResponse(101))
+    .mockReturnValueOnce(pending.promise)
+    .mockImplementationOnce(async () => graphResponse(203));
+  vi.stubGlobal("fetch", fetch);
+  const store = renderApp(firstUser);
+  await screen.findByText("Saldo 101");
+  const originalKey = Object.keys(
+    store.getState()[DashboardService.reducerPath].queries
+  )[0];
+  expect(originalKey).toContain(
+    `"sessionKey":"${selectSessionKey(store.getState())}"`
+  );
+
+  act(() => {
+    store.dispatch(AuthActions.login(secondUser));
+  });
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText("Saldo 101")).toBeNull();
+  expect(
+    store.getState()[DashboardService.reducerPath].queries[originalKey]
+  ).toBeUndefined();
+  expect(
+    Object.keys(store.getState()[DashboardService.reducerPath].queries)[0]
+  ).toContain(`"sessionKey":"${selectSessionKey(store.getState())}"`);
+  const request = fetch.mock.calls[1][0] as Request;
+  expect(new URL(request.url).searchParams.has("sessionKey")).toBe(false);
+  expect(request.cache).toBe("no-store");
+  pending.resolve(graphResponse(202));
+  await screen.findByText("Saldo 202");
+
+  act(() => {
+    store.dispatch(DashboardService.internalActions.onOnline());
+  });
+  await screen.findByText("Saldo 203");
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+test("um 401 tardio de outra sessão é descartado e um 403 comum mantém a sessão atual", async () => {
+  const previous = deferResponse();
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockReturnValueOnce(previous.promise)
+    .mockImplementationOnce(async () =>
+      Response.json({ message: "Forbidden" }, { status: 403 })
+    );
+  vi.stubGlobal("fetch", fetch);
+  const store = renderApp(firstUser);
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  const oldSessionKey = selectSessionKey(store.getState())!;
+  act(() => {
+    store.dispatch(AuthActions.login(secondUser));
+  });
+  await waitFor(() => {
+    const values = Object.values(
+      store.getState()[DashboardService.reducerPath].queries
+    );
+    expect(values[0]).toMatchObject({ error: { status: 403 } });
+  });
+
+  await act(async () => {
+    previous.resolve(
+      Response.json({ message: "Unauthorized" }, { status: 401 })
+    );
+  });
+  const oldRequest = store.dispatch(
+    DashboardService.endpoints.transactionsGraph.initiate(
+      {
+        sessionKey: oldSessionKey,
+        params: { startDate: "2026-12-01", endDate: "2026-12-02" }
+      },
+      { subscribe: false }
+    )
+  );
+  await expect(oldRequest.unwrap()).rejects.toMatchObject({
+    status: "CUSTOM_ERROR"
+  });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(store.getState().auth.user?.id).toBe(secondUser.id);
+  expect(screen.queryByRole("button", { name: "Entrar" })).toBeNull();
+});
+
+test.each([firstUser, secondUser])(
+  "descarta a atualização de perfil antiga ao iniciar outra sessão para $firstName",
+  async (nextUser) => {
+    const pending = deferResponse();
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockReturnValueOnce(pending.promise)
+      .mockImplementationOnce(async () => Response.json(nextUser));
+    vi.stubGlobal("fetch", fetch);
+    const errorToast = vi.spyOn(toast, "error");
+    const successToast = vi.spyOn(toast, "success");
+    const store = makeStore();
+    store.dispatch(AuthActions.login(firstUser));
+    const firstSessionKey = selectSessionKey(store.getState());
+    const updateProfile = vi.fn();
+    const { result } = renderHook(
+      () => useUserUpdate({ successCallback: updateProfile }),
+      {
+        wrapper: ({ children }) => <Provider store={store}>{children}</Provider>
+      }
+    );
+
+    const profile = {
+      firstName: "Nome desatualizado",
+      lastName: firstUser.lastName,
+      email: firstUser.email,
+      password: "SenhaSintetica123"
+    };
+    let update: Promise<void> | undefined;
+    const updateFromPreviousSession = result.current.handleUpdateUser;
+    act(() => {
+      update = updateFromPreviousSession(profile);
+    });
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    act(() => {
+      store.dispatch(AuthActions.login(nextUser));
+    });
+    const sessionKey = selectSessionKey(store.getState())!;
+    expect(sessionKey).not.toBe(firstSessionKey);
+    const query = store.dispatch(
+      UserService.endpoints.findUserById.initiate({
+        sessionKey,
+        params: { id: nextUser.id }
+      })
+    );
+    await query.unwrap();
+
+    await act(async () => {
+      await updateFromPreviousSession(profile);
+      pending.resolve(new Response(null, { status: 200 }));
+      await update;
+    });
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(successToast).not.toHaveBeenCalled();
+    expect(errorToast).not.toHaveBeenCalled();
+    expect(store.getState().auth.user?.firstName).toBe(nextUser.firstName);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    query.unsubscribe();
+  }
+);
+
+test("uma alteração na sessão atual revalida o perfil em cache", async () => {
+  const updatedUser = { ...firstUser, firstName: "Nome atualizado" };
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockImplementationOnce(async () => Response.json(firstUser))
+    .mockImplementationOnce(async () => new Response(null, { status: 200 }))
+    .mockImplementationOnce(async () => Response.json(updatedUser));
+  vi.stubGlobal("fetch", fetch);
+  const store = makeStore();
+  store.dispatch(AuthActions.login(firstUser));
+  const args = {
+    sessionKey: selectSessionKey(store.getState())!,
+    params: { id: firstUser.id }
+  };
+  const query = store.dispatch(
+    UserService.endpoints.findUserById.initiate(args)
+  );
+
+  try {
+    await query.unwrap();
+    await store
+      .dispatch(
+        UserService.endpoints.updateUser.initiate({
+          firstName: updatedUser.firstName,
+          lastName: updatedUser.lastName,
+          email: updatedUser.email,
+          password: "SenhaSintetica123"
+        })
+      )
+      .unwrap();
+    await waitFor(() => {
+      const cached = UserService.endpoints.findUserById.select(args)(
+        store.getState()
+      );
+      expect(cached.data?.firstName).toBe(updatedUser.firstName);
+    });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  } finally {
+    query.unsubscribe();
+  }
 });

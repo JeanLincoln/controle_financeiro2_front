@@ -1,6 +1,11 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 
-import { baseQueryWithAuth } from "../../config/base-query";
+import type { SessionQueryArgs } from "@/store/services/services.types";
+
+import {
+  baseQueryWithAuth,
+  invalidatesSessionTag
+} from "../../config/base-query";
 import {
   CACHE_TIME_INTERVALS,
   DEFAULT_INFINITE_QUERY_OPTIONS
@@ -22,15 +27,17 @@ import type {
 export const CategoryService = createApi({
   reducerPath: "category-service",
   baseQuery: baseQueryWithAuth,
+  refetchOnReconnect: true,
   tagTypes: ["Category"],
   refetchOnMountOrArgChange: CACHE_TIME_INTERVALS.TWO_MINUTES,
   keepUnusedDataFor: CACHE_TIME_INTERVALS.THIRTY_SECONDS,
   endpoints: (builder) => ({
     findAllCategories: builder.query<
       CategoryFindAllResponse,
-      CategoryFindAllParams
+      SessionQueryArgs<CategoryFindAllParams>
     >({
-      query: (params) => ({
+      query: ({ sessionKey, params }) => ({
+        sessionKey,
         method: "GET",
         url: "/categories",
         params
@@ -39,16 +46,17 @@ export const CategoryService = createApi({
     }),
     infiniteFindAllCategories: builder.infiniteQuery<
       CategoryFindAllResponse,
-      OmitPagination<CategoryFindAllParams>,
+      SessionQueryArgs<OmitPagination<CategoryFindAllParams>>,
       PaginationProps
     >({
       infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg }) => ({
+      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
+        sessionKey,
         method: "GET",
         url: "/categories",
         params: {
           ...pageParam,
-          ...queryArg
+          ...params
         }
       }),
       providesTags: ["Category"]
@@ -56,9 +64,10 @@ export const CategoryService = createApi({
 
     findCategoryById: builder.query<
       CategoryFindByIdResponse,
-      CategoryFindByIdParams
+      SessionQueryArgs<CategoryFindByIdParams>
     >({
-      query: ({ id }) => ({
+      query: ({ sessionKey, params: { id } }) => ({
+        sessionKey,
         method: "GET",
         url: `/categories/${id}`
       }),
@@ -66,16 +75,17 @@ export const CategoryService = createApi({
     }),
     getCategoriesOptions: builder.infiniteQuery<
       CategoryOptionsResponse,
-      OmitPagination<CategoryOptionsParams>,
+      SessionQueryArgs<OmitPagination<CategoryOptionsParams>>,
       PaginationProps
     >({
       infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg }) => ({
+      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
+        sessionKey,
         method: "GET",
         url: "/categories/options",
         params: {
           ...pageParam,
-          ...queryArg
+          ...params
         }
       }),
       providesTags: ["Category"]
@@ -89,7 +99,7 @@ export const CategoryService = createApi({
         url: "/categories",
         body: category
       }),
-      invalidatesTags: ["Category"]
+      invalidatesTags: invalidatesSessionTag("Category")
     }),
     updateCategory: builder.mutation<void, UpdateCategoryParams>({
       query: ({ id, ...body }) => ({
@@ -97,14 +107,14 @@ export const CategoryService = createApi({
         url: `/categories/${id}`,
         body
       }),
-      invalidatesTags: ["Category"]
+      invalidatesTags: invalidatesSessionTag("Category")
     }),
     deleteCategory: builder.mutation<void, DeleteCategoryParams>({
       query: ({ id }) => ({
         method: "DELETE",
         url: `/categories/${id}`
       }),
-      invalidatesTags: ["Category"]
+      invalidatesTags: invalidatesSessionTag("Category")
     })
   })
 });

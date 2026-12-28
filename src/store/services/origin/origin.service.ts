@@ -1,6 +1,11 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 
-import { baseQueryWithAuth } from "../../config/base-query";
+import type { SessionQueryArgs } from "@/store/services/services.types";
+
+import {
+  baseQueryWithAuth,
+  invalidatesSessionTag
+} from "../../config/base-query";
 import {
   CACHE_TIME_INTERVALS,
   DEFAULT_INFINITE_QUERY_OPTIONS
@@ -21,12 +26,17 @@ import type {
 export const OriginService = createApi({
   reducerPath: "origin-service",
   baseQuery: baseQueryWithAuth,
+  refetchOnReconnect: true,
   tagTypes: ["Origin"],
   refetchOnMountOrArgChange: CACHE_TIME_INTERVALS.TWO_MINUTES,
   keepUnusedDataFor: CACHE_TIME_INTERVALS.THIRTY_SECONDS,
   endpoints: (builder) => ({
-    findAllOrigins: builder.query<OriginFindAllResponse, OriginFindAllParams>({
-      query: (params) => ({
+    findAllOrigins: builder.query<
+      OriginFindAllResponse,
+      SessionQueryArgs<OriginFindAllParams>
+    >({
+      query: ({ sessionKey, params }) => ({
+        sessionKey,
         method: "GET",
         url: "/origin",
         params
@@ -35,41 +45,45 @@ export const OriginService = createApi({
     }),
     infiniteFindAllOrigins: builder.infiniteQuery<
       OriginFindAllResponse,
-      OmitPagination<OriginFindAllParams>,
+      SessionQueryArgs<OmitPagination<OriginFindAllParams>>,
       PaginationProps
     >({
       infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg }) => ({
+      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
+        sessionKey,
         method: "GET",
         url: "/origin",
         params: {
           ...pageParam,
-          ...queryArg
+          ...params
         }
       }),
       providesTags: ["Origin"]
     }),
-    findOriginById: builder.query<OriginFindByIdResponse, OriginFindByIdParams>(
-      {
-        query: ({ id }) => ({
-          method: "GET",
-          url: `/origin/${id}`
-        }),
-        providesTags: ["Origin"]
-      }
-    ),
+    findOriginById: builder.query<
+      OriginFindByIdResponse,
+      SessionQueryArgs<OriginFindByIdParams>
+    >({
+      query: ({ sessionKey, params: { id } }) => ({
+        sessionKey,
+        method: "GET",
+        url: `/origin/${id}`
+      }),
+      providesTags: ["Origin"]
+    }),
     getOriginsOptions: builder.infiniteQuery<
       OriginOptionsResponse,
-      OmitPagination<OriginOptionsParams>,
+      SessionQueryArgs<OmitPagination<OriginOptionsParams>>,
       PaginationProps
     >({
       infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg }) => ({
+      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
+        sessionKey,
         method: "GET",
         url: "/origin/options",
         params: {
           ...pageParam,
-          ...queryArg
+          ...params
         }
       }),
       providesTags: ["Origin"]
@@ -80,7 +94,7 @@ export const OriginService = createApi({
         url: "/origin",
         body: origin
       }),
-      invalidatesTags: ["Origin"]
+      invalidatesTags: invalidatesSessionTag("Origin")
     }),
     updateOrigin: builder.mutation<void, UpdateOriginParams>({
       query: ({ id, ...body }) => ({
@@ -88,14 +102,14 @@ export const OriginService = createApi({
         url: `/origin/${id}`,
         body
       }),
-      invalidatesTags: ["Origin"]
+      invalidatesTags: invalidatesSessionTag("Origin")
     }),
     deleteOrigin: builder.mutation<void, DeleteOriginParams>({
       query: ({ id }) => ({
         method: "DELETE",
         url: `/origin/${id}`
       }),
-      invalidatesTags: ["Origin"]
+      invalidatesTags: invalidatesSessionTag("Origin")
     })
   })
 });

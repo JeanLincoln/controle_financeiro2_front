@@ -26,9 +26,9 @@ import {
 import { Input } from "@/components/Input/Input.component";
 import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner.component";
 import { useAppDispatch } from "@/store";
+import { useSessionRequest } from "@/store/hooks/useSession.hook";
 import { useRegisterMutation } from "@/store/services/auth/auth.service";
 import { AuthActions } from "@/store/slices/auth/auth.slice";
-import { handleRequest } from "@/utils/handleRequest.utils";
 
 import {
   registerFormDefaultValues,
@@ -39,6 +39,7 @@ import {
 export function RegisterForm() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const runSessionRequest = useSessionRequest();
   const [showPassword, setShowPassword] = useState(false);
   const [register, { isLoading }] = useRegisterMutation();
   const form = useForm<RegisterFormSchemaType>({
@@ -47,16 +48,19 @@ export function RegisterForm() {
   });
 
   const onSubmit = async (data: RegisterFormSchemaType) => {
-    const [error, response] = await handleRequest(register(data).unwrap());
+    return runSessionRequest(
+      () => register(data),
+      ([error, response]) => {
+        if (error) {
+          toast.error("Houve um erro ao cadastrar usuário, tente novamente.");
+          return;
+        }
 
-    if (error) {
-      toast.error("Houve um erro ao cadastrar usuário, tente novamente.");
-      return;
-    }
-
-    dispatch(AuthActions.login(response));
-    toast.success("Cadastro realizado com sucesso!");
-    navigate("/");
+        dispatch(AuthActions.login(response));
+        toast.success("Cadastro realizado com sucesso!");
+        navigate("/");
+      }
+    );
   };
 
   return (

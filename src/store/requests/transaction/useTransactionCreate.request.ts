@@ -2,13 +2,13 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppDispatch } from "@/store";
+import { useSessionRequest } from "@/store/hooks/useSession.hook";
 import { DashboardService } from "@/store/services/dashboard/dashboard.service";
 import { useCreateTransactionMutation } from "@/store/services/transaction/transaction.service";
 import type {
   CreateTransactionDraft,
   CreateTransactionParams
 } from "@/store/services/transaction/transactionService.types";
-import { handleRequest } from "@/utils/handleRequest.utils";
 
 function requiresDuplicateConfirmation(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
@@ -29,6 +29,7 @@ export function useTransactionCreate({
   successCallback: () => void;
 }) {
   const dispatch = useAppDispatch();
+  const runSessionRequest = useSessionRequest();
   const [createTransaction, { isLoading }] = useCreateTransactionMutation();
   const [pendingConfirmation, setPendingConfirmation] =
     useState<CreateTransactionParams | null>(null);
@@ -40,27 +41,32 @@ export function useTransactionCreate({
     inFlight.current = true;
 
     try {
-      const [error] = await handleRequest(createTransaction(request).unwrap());
-      if (requiresDuplicateConfirmation(error)) {
-        setPendingConfirmation(request);
-        return false;
-      }
-      const shouldNotifyCreationFailure = error && !request.confirmDuplicate;
-      if (shouldNotifyCreationFailure) {
-        toast.error("Não foi possível criar a transação. Tente novamente.");
-      }
-      if (error) return false;
+      return await runSessionRequest(
+        () => createTransaction(request),
+        ([error]) => {
+          if (requiresDuplicateConfirmation(error)) {
+            setPendingConfirmation(request);
+            return false;
+          }
+          const shouldNotifyCreationFailure =
+            error && !request.confirmDuplicate;
+          if (shouldNotifyCreationFailure) {
+            toast.error("Não foi possível criar a transação. Tente novamente.");
+          }
+          if (error) return false;
 
-      setPendingConfirmation(null);
-      attempt.current = null;
-      dispatch(DashboardService.util.invalidateTags(["Balance"]));
-      toast.success(
-        request.installments
-          ? `${request.installments.count} parcelas criadas com sucesso`
-          : "Transação criada com sucesso"
+          setPendingConfirmation(null);
+          attempt.current = null;
+          dispatch(DashboardService.util.invalidateTags(["Balance"]));
+          toast.success(
+            request.installments
+              ? `${request.installments.count} parcelas criadas com sucesso`
+              : "Transação criada com sucesso"
+          );
+          successCallback();
+          return true;
+        }
       );
-      successCallback();
-      return true;
     } finally {
       inFlight.current = false;
     }

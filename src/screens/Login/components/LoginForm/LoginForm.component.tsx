@@ -17,9 +17,9 @@ import {
 import { Input } from "@/components/Input/Input.component";
 import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner.component";
 import { useAppDispatch } from "@/store";
+import { useSessionRequest } from "@/store/hooks/useSession.hook";
 import { useLoginMutation } from "@/store/services/auth/auth.service";
 import { AuthActions } from "@/store/slices/auth/auth.slice";
-import { handleRequest } from "@/utils/handleRequest.utils";
 
 import {
   loginFormDefaultValues,
@@ -31,6 +31,7 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const runSessionRequest = useSessionRequest();
   const [login, { isLoading }] = useLoginMutation();
   const form = useForm<LoginFormSchemaType>({
     resolver: zodResolver(LoginFormSchema),
@@ -38,18 +39,21 @@ export function LoginForm() {
   });
 
   const onSubmit = async ({ email, password }: LoginFormSchemaType) => {
-    const [error, response] = await handleRequest(
-      login({ email, password }).unwrap()
+    return runSessionRequest(
+      () => login({ email, password }),
+      ([error, response]) => {
+        if (error) {
+          toast.error(
+            "Houve um erro ao fazer login. Verifique suas credenciais."
+          );
+          return;
+        }
+
+        dispatch(AuthActions.login(response));
+        toast.success("Login realizado com sucesso!");
+        navigate("/");
+      }
     );
-
-    if (error) {
-      toast.error("Houve um erro ao fazer login. Verifique suas credenciais.");
-      return;
-    }
-
-    dispatch(AuthActions.login(response));
-    toast.success("Login realizado com sucesso!");
-    navigate("/");
   };
 
   return (

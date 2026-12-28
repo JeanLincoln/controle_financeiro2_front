@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { useQueryErrorToast } from "@/hooks/useQueryErrorToast.hook";
 import { handleInitialRangeDate } from "@/screens/Home/components/BalanceChart/utils/handleInitialDate.utils";
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useTransactionsGraphQuery } from "@/store/services/dashboard/dashboard.service";
 import { calendarDateString } from "@/utils/installments.utils";
 
@@ -23,10 +24,7 @@ export function useGetTransactionGraphData() {
     data: graphData,
     isLoading,
     error
-  } = useTransactionsGraphQuery({
-    startDate,
-    endDate
-  });
+  } = useTransactionsGraphQuery(useSessionQueryArgs({ startDate, endDate }));
 
   useQueryErrorToast(
     error,

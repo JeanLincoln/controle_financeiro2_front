@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindAllOriginsQuery } from "@/store/services/origin/origin.service";
 import type { OriginFindAllParams } from "@/store/services/origin/originService.types";
 
@@ -11,7 +12,7 @@ export function useFindAllOrigins() {
     isLoading,
     isFetching,
     isError
-  } = useFindAllOriginsQuery(filters);
+  } = useFindAllOriginsQuery(useSessionQueryArgs(filters));
 
   if (isError) {
     toast.error(

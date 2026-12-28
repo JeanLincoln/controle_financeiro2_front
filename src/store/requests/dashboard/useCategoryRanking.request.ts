@@ -1,4 +1,5 @@
 import { useQueryErrorToast } from "@/hooks/useQueryErrorToast.hook";
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useCategoryRankingQuery } from "@/store/services/dashboard/dashboard.service";
 import type { RankingParams } from "@/store/services/dashboard/dashboardService.types";
 
@@ -7,7 +8,7 @@ export function useCategoryRanking({ type }: RankingParams) {
     data: categoryData,
     isLoading: isLoadingCategory,
     error
-  } = useCategoryRankingQuery({ type: type || undefined });
+  } = useCategoryRankingQuery(useSessionQueryArgs({ type: type || undefined }));
 
   useQueryErrorToast(
     error,

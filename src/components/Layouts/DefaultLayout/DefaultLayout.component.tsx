@@ -1,21 +1,22 @@
 import { Navigate, Outlet, useLocation, useMatches } from "react-router";
 
 import { useAppSelector } from "@/store";
+import { selectSessionKey } from "@/store/slices/auth/auth.slice";
 import { cn } from "@/utils/cn.utils";
 
 import { Aside } from "./Aside/Aside.component";
 
 function DefaultLayout() {
   const location = useLocation();
-  const user = useAppSelector((state) => state.auth.user);
+  const sessionKey = useAppSelector(selectSessionKey);
   const mobileNavigation = useMatches().some(
     ({ handle }) => handle === "mobileNavigation"
   );
 
-  if (!user) return <Navigate to="/auth/login" replace />;
+  if (sessionKey === null) return <Navigate to="/auth/login" replace />;
 
   return (
-    <div className="bg-background min-h-screen">
+    <div key={sessionKey} className="bg-background min-h-screen">
       <Aside mobileNavigation={mobileNavigation} />
       <main
         className={cn(

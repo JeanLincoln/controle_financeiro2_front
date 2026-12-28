@@ -2,8 +2,9 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { User } from "@/entities/user.entity";
 
-interface AuthState {
+export interface AuthState {
   user: User | null;
+  sessionVersion: number;
 }
 
 type UserProfileData = Pick<
@@ -12,8 +13,15 @@ type UserProfileData = Pick<
 >;
 
 const initialState: AuthState = {
-  user: null
+  user: null,
+  sessionVersion: 0
 };
+
+export const selectSessionVersion = ({ auth }: { auth: AuthState }) =>
+  auth.sessionVersion;
+
+export const selectSessionKey = ({ auth }: { auth: AuthState }) =>
+  auth.user ? `${auth.user.id}:${auth.sessionVersion}` : null;
 
 export const AuthSlice = createSlice({
   name: "auth",
@@ -21,6 +29,7 @@ export const AuthSlice = createSlice({
   reducers: {
     login: (state: AuthState, action: PayloadAction<User>) => {
       state.user = action.payload;
+      state.sessionVersion += 1;
     },
     updateUser: (state: AuthState, action: PayloadAction<UserProfileData>) => {
       if (state.user) {
@@ -32,6 +41,7 @@ export const AuthSlice = createSlice({
     },
     logout: (state: AuthState) => {
       state.user = null;
+      state.sessionVersion += 1;
     }
   }
 });

@@ -1,3 +1,4 @@
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import {
   SortOrder,
   type OmitPagination
@@ -26,7 +27,7 @@ export function useInfiniteFindAllSubCategories({
     fetchNextPage,
     refetch
   } = useInfiniteFindAllSubCategoriesInfiniteQuery(
-    { name, sortBy, sortOrder, categoriesIds },
+    useSessionQueryArgs({ name, sortBy, sortOrder, categoriesIds }),
     {
       skip: !categoriesIds.length
     }

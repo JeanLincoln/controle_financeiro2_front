@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useGetCategoriesOptionsInfiniteQuery } from "@/store/services/category/category.service";
 import type { CategoryOptionsParams } from "@/store/services/category/categoryService.types";
 import {
@@ -22,7 +23,9 @@ export function useGetInfiniteCategoryOptions({
     isError,
     fetchNextPage,
     hasNextPage
-  } = useGetCategoriesOptionsInfiniteQuery({ sortOrder, search });
+  } = useGetCategoriesOptionsInfiniteQuery(
+    useSessionQueryArgs({ sortOrder, search })
+  );
 
   if (isError) {
     toast.error("Houve um erro ao buscar as opções de categoria.");

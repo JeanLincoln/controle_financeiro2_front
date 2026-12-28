@@ -40,3 +40,7 @@ export type OptionProps = {
 export type GetOptionsProps = PaginationResponse & {
   data: OptionProps[];
 };
+export interface SessionQueryArgs<Params> {
+  sessionKey: string;
+  params: Params;
+}

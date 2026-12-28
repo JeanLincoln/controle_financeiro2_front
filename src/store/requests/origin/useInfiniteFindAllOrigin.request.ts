@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useInfiniteFindAllOriginsInfiniteQuery } from "@/store/services/origin/origin.service";
 import type { OriginFindAllParams } from "@/store/services/origin/originService.types";
 import {
@@ -30,7 +31,7 @@ export function useInfiniteFindAllOrigins(
     hasNextPage,
     fetchNextPage,
     refetch
-  } = useInfiniteFindAllOriginsInfiniteQuery(filters);
+  } = useInfiniteFindAllOriginsInfiniteQuery(useSessionQueryArgs(filters));
 
   const formattedOrigins = origins
     ? origins.pages.flatMap((page) => page.data)

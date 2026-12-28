@@ -1,5 +1,7 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 
+import type { SessionQueryArgs } from "@/store/services/services.types";
+
 import { baseQueryWithAuth } from "../../config/base-query";
 import { CACHE_TIME_INTERVALS } from "../services.constants";
 import type {
@@ -17,12 +19,14 @@ import type {
 export const DashboardService = createApi({
   reducerPath: "dashboard-service",
   baseQuery: baseQueryWithAuth,
+  refetchOnReconnect: true,
   tagTypes: ["Balance"],
   refetchOnMountOrArgChange: CACHE_TIME_INTERVALS.TWO_MINUTES,
   keepUnusedDataFor: CACHE_TIME_INTERVALS.THIRTY_SECONDS,
   endpoints: (builder) => ({
-    balance: builder.query<BalanceResponse, BalanceParams>({
-      query: () => ({
+    balance: builder.query<BalanceResponse, SessionQueryArgs<BalanceParams>>({
+      query: ({ sessionKey }) => ({
+        sessionKey,
         method: "GET",
         url: "/dashboard/balance"
       }),
@@ -30,9 +34,10 @@ export const DashboardService = createApi({
     }),
     transactionsGraph: builder.query<
       TransactionsGraphResponse,
-      TransactionsGraphParams
+      SessionQueryArgs<TransactionsGraphParams>
     >({
-      query: ({ startDate, endDate }) => ({
+      query: ({ sessionKey, params: { startDate, endDate } }) => ({
+        sessionKey,
         method: "GET",
         url: "/dashboard/transaction-graph",
         params: {
@@ -42,8 +47,12 @@ export const DashboardService = createApi({
       }),
       providesTags: ["Balance"]
     }),
-    categoryRanking: builder.query<CategoryRankingResponse, RankingParams>({
-      query: ({ type }) => ({
+    categoryRanking: builder.query<
+      CategoryRankingResponse,
+      SessionQueryArgs<RankingParams>
+    >({
+      query: ({ sessionKey, params: { type } }) => ({
+        sessionKey,
         method: "GET",
         url: "/dashboard/category-ranking",
         params: {
@@ -54,9 +63,10 @@ export const DashboardService = createApi({
     }),
     subCategoryRanking: builder.query<
       SubCategoryRankingResponse,
-      RankingParams
+      SessionQueryArgs<RankingParams>
     >({
-      query: ({ type }) => ({
+      query: ({ sessionKey, params: { type } }) => ({
+        sessionKey,
         method: "GET",
         url: "/dashboard/sub-category-ranking",
         params: {
@@ -67,9 +77,10 @@ export const DashboardService = createApi({
     }),
     transactionRanking: builder.query<
       TransactionRankingResponse,
-      RankingParams
+      SessionQueryArgs<RankingParams>
     >({
-      query: ({ type }) => ({
+      query: ({ sessionKey, params: { type } }) => ({
+        sessionKey,
         method: "GET",
         url: "/dashboard/transaction-ranking",
         params: {
@@ -78,8 +89,12 @@ export const DashboardService = createApi({
       }),
       providesTags: ["Balance"]
     }),
-    originRanking: builder.query<OriginRankingResponse, RankingParams>({
-      query: ({ type }) => ({
+    originRanking: builder.query<
+      OriginRankingResponse,
+      SessionQueryArgs<RankingParams>
+    >({
+      query: ({ sessionKey, params: { type } }) => ({
+        sessionKey,
         method: "GET",
         url: "/dashboard/origin-ranking",
         params: {

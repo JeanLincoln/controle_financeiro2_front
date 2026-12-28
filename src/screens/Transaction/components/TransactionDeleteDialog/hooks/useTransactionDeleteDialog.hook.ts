@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { InstallmentScope } from "@/entities/transaction.entity";
+import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useDeleteTransaction } from "@/store/requests/transaction/useDeleteTransaction.request";
 import { useInstallmentSelection } from "@/store/requests/transaction/useInstallmentSelection.request";
 import { useFindTransactionByIdQuery } from "@/store/services/transaction/transaction.service";
@@ -19,7 +20,7 @@ export function useTransactionDeleteDialog({
   const { handleDeleteTransaction, isLoading: isDeleting } =
     useDeleteTransaction();
   const detail = useFindTransactionByIdQuery(
-    { id: transactionId ?? 0 },
+    useSessionQueryArgs({ id: transactionId ?? 0 }),
     { skip: !transactionId }
   );
   const transaction = detail.currentData;
