@@ -4,32 +4,29 @@ import { Provider } from "react-redux";
 import { RouterProvider } from "react-router";
 import { setDefaultOptions } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { PersistGate } from "redux-persist/integration/react";
 import { Toaster } from "sonner";
 
-import { LoadingSpinner } from "./components/LoadingSpinner/LoadingSpinner.component";
+import { SessionGate } from "./components/Layouts/SessionGate/SessionGate.component";
 
 import "./index.css";
 
 import { router } from "./routes";
-import { persistor, store } from "./store";
+import { store } from "./store";
+import { clearLegacySession } from "./store/config/clear-legacy-session";
 
 setDefaultOptions({ locale: ptBR });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Provider store={store}>
-      <PersistGate
-        loading={
-          <div className="flex min-h-screen items-center justify-center">
-            <LoadingSpinner variant="orbit" size="lg" />
-          </div>
-        }
-        persistor={persistor}
-      >
-        <RouterProvider router={router} />
-      </PersistGate>
-      <Toaster position="top-right" />
-    </Provider>
-  </StrictMode>
-);
+void clearLegacySession()
+  .catch(() => undefined)
+  .then(() => {
+    createRoot(document.getElementById("root")!).render(
+      <StrictMode>
+        <Provider store={store}>
+          <SessionGate>
+            <RouterProvider router={router} />
+          </SessionGate>
+          <Toaster position="top-right" />
+        </Provider>
+      </StrictMode>
+    );
+  });

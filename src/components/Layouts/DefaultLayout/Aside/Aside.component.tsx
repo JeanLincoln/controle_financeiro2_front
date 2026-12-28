@@ -13,7 +13,7 @@ interface AsideProps {
 }
 
 export function Aside({ mobileNavigation }: AsideProps) {
-  const user = useAppSelector((state) => state.auth.user);
+  const firstName = useAppSelector((state) => state.auth.user?.firstName);
   const logout = useLogout();
 
   return (
@@ -33,20 +33,20 @@ export function Aside({ mobileNavigation }: AsideProps) {
       >
         <Link
           to="/profile"
-          aria-label={user ? `Perfil de ${user.firstName}` : "Perfil"}
+          aria-label={firstName ? `Perfil de ${firstName}` : "Perfil"}
           className="flex items-center gap-3 transition-opacity hover:opacity-80"
         >
           <div className="bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
             <User className="text-primary h-5 w-5" />
           </div>
-          {user && (
+          {firstName && (
             <span
               className={cn(
                 "text-foreground hidden font-medium whitespace-nowrap transition-opacity duration-300",
                 mobileNavigation ? "sm:group-hover:block" : "group-hover:block"
               )}
             >
-              {user.firstName}
+              {firstName}
             </span>
           )}
         </Link>

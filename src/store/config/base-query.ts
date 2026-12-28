@@ -11,7 +11,7 @@ import {
   selectSessionKey,
   selectSessionVersion
 } from "../slices/auth/auth.slice";
-import { baseQuery } from "./fetch-base-query";
+import { baseQuery, isSessionError } from "./fetch-base-query";
 import type { RootState } from "./reducers";
 
 type ExtraOptions = Record<string, unknown>;
@@ -31,19 +31,6 @@ export function invalidatesSessionTag<Tag extends string>(tag: Tag) {
     _params: unknown,
     meta: SessionQueryMeta | undefined
   ): Tag[] => (meta?.isCurrentSession() ? [tag] : []);
-}
-
-function isSessionError(error: FetchBaseQueryError | undefined) {
-  if (error?.status === 401) return true;
-
-  const data = error?.data;
-  return (
-    error?.status === 403 &&
-    typeof data === "object" &&
-    data !== null &&
-    "message" in data &&
-    data.message === "Invalid token"
-  );
 }
 
 export const baseQueryWithAuth: BaseQueryFn<
@@ -80,7 +67,12 @@ export const baseQueryWithAuth: BaseQueryFn<
     ...response,
     meta: { ...response.meta, isCurrentSession }
   };
-  if (!isSessionError(result.error)) return result;
+  if (!isSessionError(result.error)) {
+    if (result.error?.status === 403) {
+      api.dispatch(AuthService.util.invalidateTags(["Session"]));
+    }
+    return result;
+  }
 
   const pendingLogout = api.dispatch(
     AuthService.util.getRunningMutationThunk("logout", LOGOUT_CACHE_KEY)

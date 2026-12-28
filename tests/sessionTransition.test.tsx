@@ -11,17 +11,20 @@ import {
   waitFor
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { persistStore } from "redux-persist";
-import { PersistGate } from "redux-persist/integration/react";
 import { toast } from "sonner";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { DefaultLayout } from "@/components/Layouts/DefaultLayout/DefaultLayout.component";
-import type { User } from "@/entities/user.entity";
+import { SessionGate } from "@/components/Layouts/SessionGate/SessionGate.component";
 import { LoginForm } from "@/screens/Login/components/LoginForm/LoginForm.component";
+import { ProfileScreen } from "@/screens/Profile/Profile.screen";
+import { RegisterForm } from "@/screens/Register/components/RegisterForm/RegisterForm.component";
 import { makeStore } from "@/store";
+import { clearLegacySession } from "@/store/config/clear-legacy-session";
 import { useGetTransactionGraphData } from "@/store/requests/dashboard/useGetTransactionGraphData.request";
 import { useUserUpdate } from "@/store/requests/user/useUserUpdate.request";
+import { AuthService } from "@/store/services/auth/auth.service";
+import type { AuthSessionResponse } from "@/store/services/auth/authService.types";
 import { DashboardService } from "@/store/services/dashboard/dashboard.service";
 import { UserService } from "@/store/services/user/user.service";
 import { AuthActions, selectSessionKey } from "@/store/slices/auth/auth.slice";
@@ -37,16 +40,17 @@ afterEach(() => {
   window.localStorage.removeItem("persist:root");
 });
 
-const date = new Date("2026-12-01T00:00:00Z");
-const firstUser: User = {
+const date = "2026-12-01T00:00:00.000Z";
+const firstUser = {
   id: 1,
   firstName: "Ana",
   lastName: "Teste",
   email: "ana@example.test",
   createdAt: date,
-  updatedAt: date
-};
-const secondUser: User = {
+  updatedAt: date,
+  permissions: ["platform.profile.read_own", "platform.profile.update_own"]
+} satisfies AuthSessionResponse;
+const secondUser = {
   ...firstUser,
   id: 2,
   firstName: "Beatriz",
@@ -65,21 +69,32 @@ function Dashboard() {
   );
 }
 
-function renderApp(user?: User) {
+function renderApp(
+  user?: AuthSessionResponse,
+  { withSessionCheck = false, path = "/" } = {}
+) {
   const store = makeStore();
   if (user) store.dispatch(AuthActions.login(user));
-  const router = createMemoryRouter([
-    {
-      path: "/",
-      element: <DefaultLayout />,
-      children: [{ index: true, element: <Dashboard /> }]
-    },
-    { path: "/auth/login", element: <LoginForm /> }
-  ]);
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/",
+        element: <DefaultLayout />,
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: "profile", element: <ProfileScreen /> }
+        ]
+      },
+      { path: "/auth/login", element: <LoginForm /> },
+      { path: "/auth/register", element: <RegisterForm /> }
+    ],
+    { initialEntries: [path] }
+  );
 
+  const view = <RouterProvider router={router} />;
   render(
     <Provider store={store}>
-      <RouterProvider router={router} />
+      {withSessionCheck ? <SessionGate>{view}</SessionGate> : view}
     </Provider>
   );
   return store;
@@ -151,7 +166,7 @@ test("aguarda o logout quando uma consulta recebe 401 e busca novamente no próx
   const errorToast = vi.spyOn(toast, "error");
   const user = userEvent.setup();
 
-  renderApp(firstUser);
+  const store = renderApp(firstUser);
   await waitFor(() => expect(graphRequest).toHaveBeenCalledTimes(1));
   await user.click(screen.getByRole("button", { name: "Logout" }));
   await waitFor(() => expect(logoutRequest).toHaveBeenCalledTimes(1));
@@ -173,12 +188,13 @@ test("aguarda o logout quando uma consulta recebe 401 e busca novamente no próx
 
   await screen.findByRole("heading", { name: "Gráfico carregado" });
   expect(graphRequest).toHaveBeenCalledTimes(2);
+  expect(store.getState().auth.user).toEqual(secondUser);
   expect(errorToast).not.toHaveBeenCalled();
 });
 
-test("descarta todos os serviços antigos antes de liberar a renderização e mantém novas consultas apenas em memória", async () => {
-  const store = makeStore();
-  const serviceKeys = Object.keys(store.getState()).filter((key) =>
+test("limpa o armazenamento antigo e espera o servidor antes de abrir uma rota privada", async () => {
+  const legacyState = makeStore().getState();
+  const serviceKeys = Object.keys(legacyState).filter((key) =>
     key.endsWith("-service")
   );
   window.localStorage.setItem(
@@ -197,67 +213,224 @@ test("descarta todos os serviços antigos antes de liberar a renderização e ma
     })
   );
   window.localStorage.setItem("theme", "dark");
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() => Promise.resolve(graphResponse(200)))
-  );
-  const persistor = persistStore(store);
-  const diskAtFirstRender = vi.fn(() =>
-    window.localStorage.getItem("persist:root")
-  );
+
+  const confirmation = deferResponse();
+  const fetch = vi.fn((request: Request) => {
+    switch (new URL(request.url).pathname) {
+      case "/auth/me":
+        expect(window.localStorage.getItem("persist:root")).toBeNull();
+        expect(request.credentials).toBe("include");
+        return confirmation.promise;
+      case "/dashboard/transaction-graph":
+        return Promise.resolve(graphResponse(200));
+      default:
+        throw new Error("Requisição inesperada: " + request.url);
+    }
+  });
+  vi.stubGlobal("fetch", fetch);
 
   try {
-    function PersistedContent() {
-      diskAtFirstRender();
-      return <Dashboard />;
-    }
-    const router = createMemoryRouter([
-      { path: "/", Component: PersistedContent }
-    ]);
-    render(
-      <Provider store={store}>
-        <PersistGate persistor={persistor}>
-          <RouterProvider router={router} />
-        </PersistGate>
-      </Provider>
+    await clearLegacySession();
+    const store = renderApp(undefined, { withSessionCheck: true });
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      "Verificando sua sessão..."
     );
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(store.getState().auth.user).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+
+    confirmation.resolve(Response.json(secondUser));
     await screen.findByText("Saldo 200");
-    const firstRenderStorage = diskAtFirstRender.mock.results[0].value;
-    const firstRenderState = firstRenderStorage
-      ? JSON.parse(firstRenderStorage)
-      : {};
-    for (const key of serviceKeys) {
-      expect(firstRenderState).not.toHaveProperty(key);
-    }
-    expect(store.getState().auth.user).toMatchObject({ id: firstUser.id });
-    expect(store.getState().auth.user).not.toHaveProperty("permissions");
-    await persistor.flush();
-    const persisted = JSON.parse(window.localStorage.getItem("persist:root")!);
-    expect(Object.keys(persisted).sort()).toEqual(["_persist", "auth"]);
-    expect(window.localStorage.getItem("persist:root")).not.toContain(
-      "obsolete"
-    );
+    expect(store.getState().auth.user).toEqual(secondUser);
+    expect(window.localStorage.getItem("persist:root")).toBeNull();
     expect(window.localStorage.getItem("theme")).toBe("dark");
   } finally {
-    persistor.pause();
     window.localStorage.removeItem("theme");
   }
 });
 
-test("descarta armazenamento corrompido e termina a reidratação sem abrir uma sessão", async () => {
-  const store = makeStore();
+test("descarta armazenamento antigo corrompido e abre o login sem cookie", async () => {
   window.localStorage.setItem("persist:root", "{dados inválidos");
-  const persistor = persistStore(store);
+  const fetch = vi.fn(async (request: Request) => {
+    expect(new URL(request.url).pathname).toBe("/auth/me");
+    return Response.json({ message: "Unauthorized" }, { status: 401 });
+  });
+  vi.stubGlobal("fetch", fetch);
 
-  try {
-    await waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
-    expect(store.getState().auth.user).toBeNull();
-    await persistor.flush();
-    const persisted = JSON.parse(window.localStorage.getItem("persist:root")!);
-    expect(JSON.parse(persisted.auth)).toEqual({ user: null });
-  } finally {
-    persistor.pause();
-  }
+  await clearLegacySession();
+  const store = renderApp(undefined, { withSessionCheck: true });
+  await screen.findByRole("button", { name: "Entrar" });
+  expect(store.getState().auth.user).toBeNull();
+  expect(window.localStorage.getItem("persist:root")).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test("permite repetir a confirmação quando a API está indisponível", async () => {
+  const operator = userEvent.setup();
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockImplementationOnce(async () =>
+      Response.json({ message: "Internal Server Error" }, { status: 500 })
+    )
+    .mockImplementationOnce(async () =>
+      Response.json({ message: "Invalid token" }, { status: 403 })
+    );
+  vi.stubGlobal("fetch", fetch);
+
+  const store = renderApp(undefined, { withSessionCheck: true });
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "Não foi possível verificar sua sessão."
+  );
+  expect(screen.queryByRole("button", { name: "Entrar" })).toBeNull();
+  await operator.click(
+    screen.getByRole("button", { name: "Tentar novamente" })
+  );
+  await screen.findByRole("button", { name: "Entrar" });
+  expect(store.getState().auth.user).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("usa a sessão e as permissões devolvidas pelo cadastro", async () => {
+  const operator = userEvent.setup();
+  const fetch = vi.fn(async (request: Request) => {
+    switch (new URL(request.url).pathname) {
+      case "/users":
+        expect(request.method).toBe("POST");
+        return Response.json(firstUser, { status: 201 });
+      case "/dashboard/transaction-graph":
+        return graphResponse(200);
+      default:
+        throw new Error("Requisição inesperada: " + request.url);
+    }
+  });
+  vi.stubGlobal("fetch", fetch);
+  const store = renderApp(undefined, { path: "/auth/register" });
+
+  await operator.type(
+    screen.getByRole("textbox", { name: /Primeiro Nome/i }),
+    firstUser.firstName
+  );
+  await operator.type(
+    screen.getByRole("textbox", { name: /Sobrenome/i }),
+    firstUser.lastName
+  );
+  await operator.type(
+    screen.getByRole("textbox", { name: /E-mail/i }),
+    firstUser.email
+  );
+  await operator.type(screen.getByLabelText(/Senha/i), "Teste12345!");
+  await operator.click(screen.getByRole("button", { name: "Enviar" }));
+
+  await screen.findByText("Saldo 200");
+  expect(store.getState().auth.user).toEqual(firstUser);
+});
+
+test("revalida as permissões ao voltar à página sem encerrar a sessão ao perder acesso ao perfil", async () => {
+  const me = vi
+    .fn<() => Response>()
+    .mockImplementationOnce(() => Response.json(firstUser))
+    .mockImplementationOnce(() =>
+      Response.json({
+        ...firstUser,
+        permissions: ["platform.profile.read_own"]
+      })
+    )
+    .mockImplementationOnce(() =>
+      Response.json({ id: firstUser.id, permissions: [] })
+    );
+  const profile = vi
+    .fn<() => Response>()
+    .mockImplementationOnce(() =>
+      Response.json({ ...firstUser, birthDate: "1995-02-03" })
+    )
+    .mockImplementationOnce(() =>
+      Response.json({ message: "Forbidden" }, { status: 403 })
+    );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      switch (new URL(request.url).pathname) {
+        case "/auth/me":
+          return me();
+        case "/users/1":
+          return profile();
+        default:
+          throw new Error("Requisição inesperada: " + request.url);
+      }
+    })
+  );
+
+  const store = renderApp(undefined, {
+    withSessionCheck: true,
+    path: "/profile"
+  });
+  await screen.findByRole("button", { name: "Salvar alterações" });
+
+  act(() => {
+    store.dispatch(AuthService.internalActions.onFocus());
+  });
+  await screen.findByText("Seu perfil está disponível para consulta.");
+  expect(screen.getByText("03/02/1995")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Salvar alterações" })
+  ).toBeNull();
+
+  await act(async () => {
+    const request = store.dispatch(
+      UserService.endpoints.findUserById.initiate(
+        {
+          sessionKey: selectSessionKey(store.getState())!,
+          params: { id: firstUser.id }
+        },
+        { forceRefetch: true, subscribe: false }
+      )
+    );
+    await expect(request.unwrap()).rejects.toMatchObject({ status: 403 });
+  });
+  await screen.findByText(
+    "Sua conta precisa de permissão para consultar o perfil."
+  );
+  expect(store.getState().auth.user).toEqual({
+    id: firstUser.id,
+    permissions: []
+  });
+  expect(screen.getByRole("button", { name: "Logout" })).toBeTruthy();
+  expect(profile).toHaveBeenCalledTimes(2);
+});
+
+test("uma confirmação de sessão atrasada não substitui a conta que acabou de entrar", async () => {
+  const previous = deferResponse();
+  const me = vi
+    .fn<() => Promise<Response>>()
+    .mockReturnValueOnce(previous.promise)
+    .mockImplementationOnce(async () => Response.json(secondUser));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((request: Request) => {
+      switch (new URL(request.url).pathname) {
+        case "/auth/me":
+          return me();
+        case "/dashboard/transaction-graph":
+          return Promise.resolve(graphResponse(200));
+        default:
+          throw new Error("Requisição inesperada: " + request.url);
+      }
+    })
+  );
+
+  const store = renderApp(firstUser, { withSessionCheck: true });
+  await waitFor(() => expect(me).toHaveBeenCalledTimes(1));
+  act(() => {
+    store.dispatch(AuthActions.login(secondUser));
+  });
+  await waitFor(() => expect(me).toHaveBeenCalledTimes(2));
+  await act(async () => {
+    previous.resolve(Response.json(firstUser));
+  });
+  expect(store.getState().auth.user).toEqual(secondUser);
+  expect(screen.getByRole("link", { name: "Perfil de Beatriz" })).toBeTruthy();
 });
 
 test("trocar de conta descarta a tela e o cache anteriores e revalida a consulta no retorno da conexão", async () => {

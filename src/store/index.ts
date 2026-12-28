@@ -5,16 +5,14 @@ import {
 } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
-import { persistReducer, persistStore } from "redux-persist";
 
 import { apiServices } from "./config/middleware";
-import { persistSessionConfig } from "./config/persist-session";
 import { reducer } from "./config/reducers";
 import { sessionCleanupMiddleware } from "./config/sessionCleanup.middleware";
 
 export const makeStore = () => {
   return configureStore({
-    reducer: persistReducer(persistSessionConfig, reducer),
+    reducer,
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({ serializableCheck: false })
         .prepend(sessionCleanupMiddleware)
@@ -23,7 +21,6 @@ export const makeStore = () => {
 };
 
 export const store = makeStore();
-export const persistor = persistStore(store);
 setupListeners(store.dispatch);
 
 export type AppStore = ReturnType<typeof makeStore>;

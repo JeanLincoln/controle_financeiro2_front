@@ -1,15 +1,13 @@
-import { createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
-
-import { AuthActions } from "@/store/slices/auth/auth.slice";
+import { createListenerMiddleware } from "@reduxjs/toolkit";
 
 import { apiServices } from "./middleware";
-import { clearPersistedSession } from "./persist-session";
 import type { RootState } from "./reducers";
 
 const sessionCleanup = createListenerMiddleware<RootState>();
 
 sessionCleanup.startListening({
-  matcher: isAnyOf(AuthActions.logout, AuthActions.login),
+  predicate: (_, current, previous) =>
+    current.auth.sessionVersion !== previous.auth.sessionVersion,
   effect: (_, { dispatch }) => {
     for (const service of apiServices) {
       const runningQueries = dispatch(service.util.getRunningQueriesThunk());
@@ -20,8 +18,6 @@ sessionCleanup.startListening({
       runningMutations.forEach((mutation) => mutation.abort());
       dispatch(service.util.resetApiState());
     }
-
-    return clearPersistedSession();
   }
 });
 

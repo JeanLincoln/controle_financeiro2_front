@@ -5,21 +5,22 @@ import { vi } from "vitest";
 
 import type { Origin } from "@/entities/origin.entity";
 import { TransactionType } from "@/entities/transaction.entity";
-import type { User } from "@/entities/user.entity";
 import { makeStore } from "@/store";
+import type { AuthSessionResponse } from "@/store/services/auth/authService.types";
 import type { PaginationResponse } from "@/store/services/services.types";
 import { AuthActions } from "@/store/slices/auth/auth.slice";
 
 const timestamp = new Date("2025-01-31T00:00:00Z");
 
-export const account: User = {
+export const account = {
   id: 1,
   firstName: "Ana",
   lastName: "Teste",
   email: "ana@example.test",
-  createdAt: timestamp,
-  updatedAt: timestamp
-};
+  createdAt: timestamp.toISOString(),
+  updatedAt: timestamp.toISOString(),
+  permissions: ["platform.profile.read_own", "platform.profile.update_own"]
+} satisfies AuthSessionResponse;
 
 export const origin: Origin = {
   id: 9,
