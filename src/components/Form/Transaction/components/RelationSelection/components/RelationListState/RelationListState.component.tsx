@@ -5,6 +5,20 @@ import { Button } from "@/components/Button/Button.component";
 import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner.component";
 
 const relationListMessages = {
+  paymentMethod: {
+    loading: {
+      title: "Carregando métodos de pagamento",
+      description: "Aguarde enquanto buscamos seus métodos."
+    },
+    error: {
+      title: "Não foi possível carregar os métodos de pagamento.",
+      description: "Tente novamente para exibir os métodos disponíveis."
+    },
+    empty: {
+      title: "Nenhum método ativo.",
+      description: "Crie um método de pagamento para usar nesta transação."
+    }
+  },
   origin: {
     loading: {
       title: "Carregando origens",

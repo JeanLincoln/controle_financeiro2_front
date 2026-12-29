@@ -1,5 +1,6 @@
 import type { Category } from "./category.entity";
 import type { Origin } from "./origin.entity";
+import type { PaymentMethod } from "./paymentMethod.entity";
 import type { SubCategory } from "./subCategory.entity";
 
 export const TransactionType = {
@@ -24,6 +25,8 @@ export interface Transaction {
   installmentNumber?: number | null;
   installmentGroup?: InstallmentGroup | null;
   origin: Origin;
+  paymentMethodId: number;
+  paymentMethod: PaymentMethod;
   categories: Category[];
   subCategories: SubCategory[];
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
 import type { Transaction } from "@/entities/transaction.entity";
@@ -7,6 +7,7 @@ import { useInfiniteFindAllCategories } from "@/store/requests/category/useInfin
 import { useInfiniteFindAllOrigins } from "@/store/requests/origin/useInfiniteFindAllOrigin.request";
 import { useInfiniteFindAllSubCategories } from "@/store/requests/subCategory/useInfiniteFindAllSubCategories.request";
 
+import type { TransactionStepName } from "../../../hooks/useTransactionSteps.hook";
 import type { TransactionFormSchemaType } from "../../../TransactionForm.schema";
 
 export const RELATION_GROUPS = {
@@ -15,14 +16,11 @@ export const RELATION_GROUPS = {
   SUB_CATEGORIES: "subCategoriesIds"
 } as const;
 
-type RelationGroup = (typeof RELATION_GROUPS)[keyof typeof RELATION_GROUPS];
-
 export function useRelationSelection(
-  transactionCategories: Transaction["categories"] = []
+  step: TransactionStepName,
+  transaction?: Transaction
 ) {
   const { control } = useFormContext<TransactionFormSchemaType>();
-  const [openRelationGroup, setOpenRelationGroup] =
-    useState<RelationGroup | null>(RELATION_GROUPS.ORIGIN);
   const [originId, categoriesIds, subCategoriesIds] = useWatch({
     control,
     name: ["originId", "categoriesIds", "subCategoriesIds"]
@@ -31,10 +29,9 @@ export function useRelationSelection(
   const categoryQuery = useInfiniteFindAllCategories();
   const subCategoryQuery = useInfiniteFindAllSubCategories({ categoriesIds });
   const categoriesById = new Map(
-    [...transactionCategories, ...categoryQuery.categories].map((category) => [
-      category.id,
-      category
-    ])
+    [...(transaction?.categories ?? []), ...categoryQuery.categories].map(
+      (category) => [category.id, category]
+    )
   );
   const selectedCategories = categoriesIds.flatMap((id) => {
     const category = categoriesById.get(id);
@@ -44,32 +41,55 @@ export function useRelationSelection(
   const activeQuery = {
     originId: originQuery,
     categoriesIds: categoryQuery,
-    subCategoriesIds: subCategoryQuery
-  }[openRelationGroup ?? RELATION_GROUPS.ORIGIN];
+    subCategoriesIds: subCategoryQuery,
+    details: originQuery,
+    paymentMethodId: originQuery
+  }[step];
   const setFetchRef = useInfiniteQueryObserver({
     fetchNextPage: activeQuery.fetchNextPage,
     hasNextPage: activeQuery.hasNextPage,
     isLoading: activeQuery.isFetchingNextPage,
     rootElement: relationListElement
   });
-  function toggleRelationGroup(group: RelationGroup) {
-    setOpenRelationGroup((current) => (current === group ? null : group));
+  const needsCategory =
+    step === RELATION_GROUPS.SUB_CATEGORIES && categoriesIds.length === 0;
+
+  function loadMore() {
+    void activeQuery.fetchNextPage();
   }
 
   return {
     control,
     selectedCategories,
-    originId,
-    categoriesIds,
-    subCategoriesIds,
+    needsCategory,
+    categorySubCategories: [
+      ...subCategoryQuery.subCategories,
+      ...(transaction?.subCategories ?? [])
+    ],
+    originSummary: {
+      ids: originId ? [originId] : [],
+      options: originQuery.origins,
+      fallback: transaction?.origin ? [transaction.origin] : []
+    },
+    categorySummary: {
+      ids: categoriesIds,
+      options: categoryQuery.categories,
+      fallback: transaction?.categories
+    },
+    subCategorySummary: {
+      ids: subCategoriesIds,
+      options: subCategoryQuery.subCategories,
+      fallback: transaction?.subCategories
+    },
     originQuery,
     categoryQuery,
     subCategoryQuery,
     relationListElement,
-    setFetchRef,
-    activeQuery,
-    openRelationGroup,
-    toggleRelationGroup,
-    canSelectSubCategories: categoriesIds.length > 0
+    pagination: {
+      ref: setFetchRef,
+      canLoadMore: activeQuery.hasNextPage && !activeQuery.isError,
+      isLoading: activeQuery.isFetchingNextPage,
+      loadMore
+    }
   };
 }

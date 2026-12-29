@@ -4,7 +4,14 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { afterEach, expect, onTestFinished, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi
+} from "vitest";
 
 import {
   InstallmentScope,
@@ -15,17 +22,38 @@ import { TransactionFormScreen } from "@/screens/TransactionForm/TransactionForm
 import type { BalanceResponse } from "@/store/services/dashboard/dashboardService.types";
 
 import {
+  archivedMethod,
   category,
   cleanUpPrivateFinance,
+  creditCard,
   expense,
   origin,
   pageResponse,
+  paymentMethod,
   renderPrivateFinance,
   subCategory
 } from "./privateFinance.fixture";
 
 vi.hoisted(() => {
   vi.stubEnv("VITE_API_URL", "https://api.example.test");
+});
+
+beforeEach(() => {
+  const scroll = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "scrollIntoView"
+  );
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn()
+  });
+  onTestFinished(() => {
+    if (scroll) {
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
+      return;
+    }
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
 });
 
 afterEach(cleanUpPrivateFinance);
@@ -59,6 +87,8 @@ function stubFormApi(onRequest?: (request: Request) => Response | undefined) {
     const response = onRequest?.(request);
     if (response) return Promise.resolve(response);
     if (request.method === "GET") {
+      if (pathname === "/payment-methods")
+        return Promise.resolve(pageResponse([paymentMethod, creditCard]));
       if (pathname === "/origin")
         return Promise.resolve(pageResponse([origin]));
       if (pathname === "/categories")
@@ -74,6 +104,23 @@ function stubFormApi(onRequest?: (request: Request) => Response | undefined) {
   return fetch;
 }
 
+async function advance(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Avançar" }));
+}
+
+async function selectPaymentMethod(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string
+) {
+  await user.click(await screen.findByRole("button", { name }));
+}
+
+async function finishRelationships(user: ReturnType<typeof userEvent.setup>) {
+  await advance(user);
+  await advance(user);
+  await advance(user);
+}
+
 async function enterExpense(
   user: ReturnType<typeof userEvent.setup>,
   amount: string
@@ -81,7 +128,6 @@ async function enterExpense(
   await user.type(screen.getByRole("textbox", { name: /^Nome/ }), expense.name);
   await user.click(screen.getByRole("textbox", { name: /^Valor/ }));
   await user.paste(amount);
-  await user.click(await screen.findByRole("button", { name: origin.name }));
 }
 
 test("valida o cadastro e mantém o mínimo vigente de um centavo por parcela", async () => {
@@ -97,17 +143,16 @@ test("valida o cadastro e mantém o mínimo vigente de um centavo por parcela", 
   const user = userEvent.setup();
   renderTransactionForm();
 
-  await user.click(screen.getByRole("button", { name: saveLabel }));
+  await advance(user);
   await screen.findByText("Informe o nome da transação.");
   await screen.findByText("Informe pelo menos R$ 0,01");
-  await screen.findByText("Selecione uma origem para a transação.");
   expect(save).not.toHaveBeenCalled();
 
   await enterExpense(user, "0,01");
   await user.click(
     screen.getByRole("checkbox", { name: "Parcelar transação" })
   );
-  await user.click(screen.getByRole("button", { name: saveLabel }));
+  await advance(user);
   await screen.findByText(
     "Cada parcela deve valer pelo menos R$ 0,01 e ter data entre 1900 e 9999."
   );
@@ -125,6 +170,29 @@ test("valida o cadastro e mantém o mínimo vigente de um centavo por parcela", 
     within(preview).getAllByRole("cell", { name: /^R\$\s0,01$/ })
   ).toHaveLength(2);
 
+  await advance(user);
+  await advance(user);
+  await screen.findByText("Selecione um método de pagamento.");
+  await selectPaymentMethod(user, paymentMethod.name);
+  await user.click(screen.getByRole("button", { name: "Voltar" }));
+  expect(
+    screen.getByRole<HTMLInputElement>("textbox", { name: /^Nome/ }).value
+  ).toBe(expense.name);
+  await advance(user);
+  expect(
+    screen
+      .getByRole("button", { name: paymentMethod.name })
+      .getAttribute("aria-pressed")
+  ).toBe("true");
+  await advance(user);
+  await advance(user);
+  await screen.findByText("Selecione uma origem para a transação.");
+  await user.click(await screen.findByRole("button", { name: origin.name }));
+  await advance(user);
+  await advance(user);
+  await screen.findByText(
+    "Selecione uma categoria na etapa anterior para adicionar subcategorias."
+  );
   await user.click(screen.getByRole("button", { name: saveLabel }));
   await screen.findByRole("heading", { name: "Transações" });
 
@@ -139,6 +207,7 @@ test("valida o cadastro e mantém o mínimo vigente de um centavo por parcela", 
     type: TransactionType.EXPENSE,
     transactionDate: "2025-01-31",
     originId: origin.id,
+    paymentMethodId: paymentMethod.id,
     categoriesIds: [],
     subCategoriesIds: [],
     installments: { count: 2 },
@@ -165,9 +234,13 @@ test("confirma duplicidade com a mesma chave e os mesmos dados do cadastro avuls
   const user = userEvent.setup();
   renderTransactionForm();
   await enterExpense(user, "20,35");
-  await user.click(screen.getByRole("button", { name: /^Categorias/ }));
+  await advance(user);
+  await selectPaymentMethod(user, paymentMethod.name);
+  await advance(user);
+  await user.click(await screen.findByRole("button", { name: origin.name }));
+  await advance(user);
   await user.click(await screen.findByRole("button", { name: category.name }));
-  await user.click(screen.getByRole("button", { name: /^Subcategorias/ }));
+  await advance(user);
   await user.click(
     await screen.findByRole("button", { name: subCategory.name })
   );
@@ -194,6 +267,7 @@ test("confirma duplicidade com a mesma chave e os mesmos dados do cadastro avuls
     type: TransactionType.EXPENSE,
     transactionDate: calendarDay.toISOString(),
     originId: origin.id,
+    paymentMethodId: paymentMethod.id,
     categoriesIds: [category.id],
     subCategoriesIds: [subCategory.id],
     idempotencyKey: expect.stringMatching(/^[\da-f-]{36}$/i)
@@ -233,6 +307,13 @@ test("edita a transação privada e atualiza os totais do dashboard", async () =
   const fetch = stubFormApi((request) => {
     const { pathname } = new URL(request.url);
     if (pathname === expensePath && request.method === "PUT") return update();
+    if (pathname === expensePath && request.method === "GET") {
+      return Response.json({
+        ...expense,
+        paymentMethodId: archivedMethod.id,
+        paymentMethod: archivedMethod
+      });
+    }
     if (pathname === "/dashboard/balance") {
       return Response.json(
         monthlyBalance(update.mock.calls.length === 0 ? 20.35 : 28.75)
@@ -253,6 +334,11 @@ test("edita a transação privada e atualiza os totais do dashboard", async () =
   expect(name.value).toBe(expense.name);
   await user.click(screen.getByRole("textbox", { name: /^Valor/ }));
   await user.paste("28,75");
+  await advance(user);
+  expect(
+    await screen.findByRole("button", { name: /Manter atual.*Boleto antigo/ })
+  ).toBeDefined();
+  await finishRelationships(user);
   await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
   await screen.findByRole("heading", { name: "Transações" });
@@ -281,6 +367,94 @@ test("edita a transação privada e atualiza os totais do dashboard", async () =
   });
 });
 
+test.each([
+  ["mantém os métodos de cada parcela", false],
+  ["aplica o novo método às parcelas selecionadas", true]
+] as const)("%s ao confirmar a edição", async (_, replaceMethod) => {
+  const groupId = 11;
+  const installmentGroup = {
+    id: groupId,
+    firstTransactionDate: "2025-01-31",
+    originalTotalAmount: 40.7,
+    installmentsCount: 2
+  };
+  const installment = {
+    ...expense,
+    installmentGroupId: groupId,
+    installmentGroup,
+    installmentNumber: 1,
+    paymentMethodId: archivedMethod.id,
+    paymentMethod: archivedMethod
+  };
+  const secondInstallment = {
+    ...installment,
+    id: installment.id + 1,
+    installmentNumber: 2,
+    paymentMethodId: paymentMethod.id,
+    paymentMethod
+  };
+  const fetch = stubFormApi((request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === expensePath && request.method === "GET") {
+      return Response.json(installment);
+    }
+    if (pathname === `/transaction/installments/${groupId}`) {
+      return Response.json({
+        group: installmentGroup,
+        currentTotalAmount: 40.7,
+        remainingCount: 2,
+        pagination: { hasNext: false },
+        data: [installment, secondInstallment]
+      });
+    }
+    if (pathname === expensePath && request.method === "PUT") {
+      return new Response(null, { status: 200 });
+    }
+  });
+  const user = userEvent.setup();
+  renderTransactionForm(`${expensePath}/edit`);
+
+  const scope = await screen.findByRole("combobox", {
+    name: "Aplicar alterações a"
+  });
+  scope.focus();
+  await user.keyboard("{Enter}");
+  (
+    await screen.findByRole("option", { name: "Todas as parcelas existentes" })
+  ).focus();
+  await user.keyboard("{Enter}");
+  await advance(user);
+  if (replaceMethod) await selectPaymentMethod(user, creditCard.name);
+  await finishRelationships(user);
+  await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+  const confirmation = await screen.findByRole("alertdialog", {
+    name: "Revisar edição de parcelas"
+  });
+  expect(
+    await within(confirmation).findByText(
+      replaceMethod ? "Aplicar o método escolhido" : "Métodos mantidos"
+    )
+  ).toBeDefined();
+  await user.click(
+    within(confirmation).getByRole("button", { name: "Confirmar edição" })
+  );
+  await screen.findByRole("heading", { name: "Transações" });
+
+  const writes = fetch.mock.calls
+    .map(([request]) => request)
+    .filter(({ method }) => method === "PUT");
+  expect(writes).toHaveLength(1);
+  expect(new URL(writes[0].url).searchParams.get("scope")).toBe(
+    InstallmentScope.ALL
+  );
+  const payload: unknown = await writes[0].json();
+  if (!replaceMethod) {
+    expect(payload).not.toHaveProperty("paymentMethodId");
+    return;
+  }
+  expect(payload).toMatchObject({ paymentMethodId: creditCard.id });
+});
+
 test("fecha o cadastro da origem após 201 sem corpo e deixa a escolha da origem em aberto", async () => {
   vi.stubGlobal(
     "ResizeObserver",
@@ -290,21 +464,6 @@ test("fecha o cadastro da origem após 201 sem corpo e deixa a escolha da origem
       disconnect = vi.fn();
     }
   );
-  const scroll = Object.getOwnPropertyDescriptor(
-    HTMLElement.prototype,
-    "scrollIntoView"
-  );
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    configurable: true,
-    value: vi.fn()
-  });
-  onTestFinished(() => {
-    if (scroll) {
-      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
-      return;
-    }
-    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
-  });
   const createdOrigin = { ...origin, id: 10, name: "Conta de teste" };
   const createOrigin = vi.fn(() => new Response(null, { status: 201 }));
   const success = vi.spyOn(toast, "success");
@@ -316,6 +475,10 @@ test("fecha o cadastro da origem após 201 sem corpo e deixa a escolha da origem
   });
   const user = userEvent.setup();
   renderTransactionForm();
+  await enterExpense(user, "10,00");
+  await advance(user);
+  await selectPaymentMethod(user, paymentMethod.name);
+  await advance(user);
   await user.click(await screen.findByRole("button", { name: "Nova origem" }));
   const dialog = await screen.findByRole("dialog", { name: "Nova origem" });
   await user.type(

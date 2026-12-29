@@ -2,6 +2,7 @@ export const FINANCIAL_ICONS = [
   "Banknote",
   "CreditCard",
   "Wallet",
+  "WalletCards",
   "Coins",
   "DollarSign",
   "Euro",
@@ -45,6 +46,7 @@ export const FINANCIAL_ICONS = [
 
   // Banking & Accounts
   "Landmark",
+  "QrCode",
   "Smartphone",
   "Laptop",
   "Globe",

@@ -10,6 +10,7 @@ import TransactionScreen from "@/screens/Transaction/Transaction.screen";
 
 import {
   account,
+  archivedMethod,
   category,
   cleanUpPrivateFinance,
   expense,
@@ -57,7 +58,13 @@ function renderTransactionList() {
 }
 
 test("pagina a lista privada e volta à primeira página ao filtrar pelo nome", async () => {
-  const secondPageExpense = { ...expense, id: 18, name: "Compra de fevereiro" };
+  const secondPageExpense = {
+    ...expense,
+    id: 18,
+    name: "Compra de fevereiro",
+    paymentMethod: archivedMethod,
+    paymentMethodId: archivedMethod.id
+  };
   const list = stubListApi((query) => {
     if (query.get("name")) return pageResponse([]);
     const page = Number(query.get("page"));
@@ -83,6 +90,7 @@ test("pagina a lista privada e volta à primeira página ao filtrar pelo nome", 
   expect(
     await screen.findByText(secondPageExpense.name, {}, filterTimeout)
   ).toBeDefined();
+  expect(screen.getByText(`${archivedMethod.name} (arquivado)`)).toBeDefined();
   expect(list.mock.lastCall?.[0].get("page")).toBe("2");
 
   const filterText = "Sem correspondência";

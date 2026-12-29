@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Check, EllipsisVertical, Pencil, Trash } from "lucide-react";
+import { Archive, Check, EllipsisVertical, Pencil, Trash } from "lucide-react";
 
 import { Button } from "@/components/Button/Button.component";
 import {
@@ -12,10 +11,12 @@ import { getIconComponent } from "@/components/IconSelector/utils/iconSelector.u
 import { cn } from "@/utils/cn.utils";
 import { getContrastTextColor } from "@/utils/getContrastTextColor.utils";
 
+import { useRelationOptionMenu } from "./hooks/useRelationOptionMenu.hook";
+
 type RelationOption = {
   id: number;
   name: string;
-  description: string;
+  description?: string;
   color: string;
   icon: string;
 };
@@ -26,11 +27,7 @@ type RelationOptionCardProps = {
   onSelect: () => void;
   onEdit: () => void;
   onDelete: () => void;
-};
-
-type HandleMenuItemsSelectParams = {
-  event: Event;
-  action: () => void;
+  archive?: boolean;
 };
 
 export function RelationOptionCard({
@@ -38,19 +35,16 @@ export function RelationOptionCard({
   isSelected,
   onSelect,
   onEdit,
-  onDelete
+  onDelete,
+  archive = false
 }: RelationOptionCardProps) {
   const Icon = getIconComponent(option.icon);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const handleMenuItemSelect = ({
-    event,
-    action
-  }: HandleMenuItemsSelectParams) => {
-    event.preventDefault();
-    setIsMenuOpen(false);
-    action();
-  };
+  const { isOpen, setIsOpen, selectEdit, selectDelete } = useRelationOptionMenu(
+    {
+      onEdit,
+      onDelete
+    }
+  );
 
   return (
     <div
@@ -97,7 +91,7 @@ export function RelationOptionCard({
           {isSelected && <Check className="size-3.5" />}
         </span>
       </button>
-      <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
@@ -110,23 +104,18 @@ export function RelationOptionCard({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="relative z-20">
-          <DropdownMenuItem
-            onSelect={(event) => {
-              handleMenuItemSelect({ event, action: onEdit });
-            }}
-          >
+          <DropdownMenuItem onSelect={selectEdit}>
             <Pencil className="h-4 w-4" />
             Editar
           </DropdownMenuItem>
 
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={(event) => {
-              handleMenuItemSelect({ event, action: onDelete });
-            }}
-          >
-            <Trash className="h-4 w-4" />
-            Excluir
+          <DropdownMenuItem variant="destructive" onSelect={selectDelete}>
+            {archive ? (
+              <Archive className="h-4 w-4" />
+            ) : (
+              <Trash className="h-4 w-4" />
+            )}
+            {archive ? "Arquivar" : "Excluir"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

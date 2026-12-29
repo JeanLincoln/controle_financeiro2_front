@@ -17,6 +17,9 @@ import {
 export const MAX_NAME_LENGTH = 50;
 export const MAX_DESCRIPTION_LENGTH = 100;
 export const MIN_INSTALLMENTS = 2;
+export const UNCHANGED_PAYMENT_METHOD = 0;
+const MAX_PAYMENT_METHOD_ID = 2_147_483_647;
+const paymentMethodMessage = "Selecione um método de pagamento.";
 const countMessage = `Informe de ${MIN_INSTALLMENTS} a ${MAX_INSTALLMENTS} parcelas.`;
 
 export const TransactionFormSchema = z
@@ -52,6 +55,11 @@ export const TransactionFormSchema = z
     transactionDate: z.date({ error: "A data da transação é obrigatória" }),
     categoriesIds: z.array(z.number()),
     subCategoriesIds: z.array(z.number()),
+    paymentMethodId: z
+      .number(paymentMethodMessage)
+      .int(paymentMethodMessage)
+      .min(UNCHANGED_PAYMENT_METHOD, paymentMethodMessage)
+      .max(MAX_PAYMENT_METHOD_ID, paymentMethodMessage),
     originId: z
       .number("Selecione uma origem para a transação.")
       .min(1, "Selecione uma origem para a transação.")
@@ -80,6 +88,11 @@ export const TransactionFormSchema = z
         "Cada parcela deve valer pelo menos R$ 0,01 e ter data entre 1900 e 9999."
     });
   });
+
+export const CreateTransactionFormSchema = TransactionFormSchema.refine(
+  ({ paymentMethodId }) => paymentMethodId !== UNCHANGED_PAYMENT_METHOD,
+  { path: ["paymentMethodId"], message: paymentMethodMessage }
+);
 
 export type TransactionFormSchemaType = z.infer<typeof TransactionFormSchema>;
 
@@ -111,5 +124,6 @@ export const transactionFormDefaultValues = (
   categoriesIds: data?.categories.map((category) => category.id) ?? [],
   subCategoriesIds:
     data?.subCategories.map((subCategory) => subCategory.id) ?? [],
-  originId: data?.origin.id || 0
+  originId: data?.origin.id || 0,
+  paymentMethodId: UNCHANGED_PAYMENT_METHOD
 });

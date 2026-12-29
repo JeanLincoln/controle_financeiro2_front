@@ -6,6 +6,7 @@ import { useInstallmentSelection } from "@/store/requests/transaction/useInstall
 import { calendarDateString } from "@/utils/installments.utils";
 
 import type { TransactionFormValues } from "../../../hooks/useTransactionForm.hook";
+import { UNCHANGED_PAYMENT_METHOD } from "../../../TransactionForm.schema";
 
 export interface UseInstallmentEditConfirmationOptions {
   transaction: Transaction;
@@ -37,6 +38,7 @@ export function useInstallmentEditConfirmation({
     isEmpty: selectionAvailable && count === 0,
     retry: selection.refetch,
     ready: selectionAvailable && count > 0,
+    keepsPaymentMethod: pending.paymentMethodId === UNCHANGED_PAYMENT_METHOD,
     totalAmount: selection.totalAmount,
     newAmount: updatesAmount ? pending.amount : null,
     newTotal: updatesAmount

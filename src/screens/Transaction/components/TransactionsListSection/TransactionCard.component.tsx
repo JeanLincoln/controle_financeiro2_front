@@ -22,6 +22,7 @@ import {
   formatInstallmentAmount,
   formatInstallmentDate
 } from "@/utils/installments.utils";
+import { formatPaymentMethodName } from "@/utils/paymentMethod.utils";
 
 type TransactionCardProps = {
   transaction: FindAllTransformedTransaction;
@@ -133,6 +134,14 @@ export const TransactionCard = ({
           </span>
         </div>
 
+        {transaction.paymentMethod && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
+            <span className="text-muted-foreground">Método</span>
+            <span className="text-muted-foreground wrap-anywhere">
+              {formatPaymentMethodName(transaction.paymentMethod)}
+            </span>
+          </div>
+        )}
         {(OriginIcon ||
           transaction.displayedCategoriesAndSubCategories.length > 0) && (
           <div

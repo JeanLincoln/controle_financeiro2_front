@@ -7,15 +7,19 @@ import { useTransactionCreate } from "@/store/requests/transaction/useTransactio
 import { useTransactionUpdate } from "@/store/requests/transaction/useTransactionUpdate.request";
 import type {
   CreateTransactionDraft,
-  TransactionWriteFields
+  TransactionWriteFields,
+  UpdateTransactionParams
 } from "@/store/services/transaction/transactionService.types";
 import { calendarDateString } from "@/utils/installments.utils";
 
 import {
+  CreateTransactionFormSchema,
   transactionFormDefaultValues,
   TransactionFormSchema,
+  UNCHANGED_PAYMENT_METHOD,
   type TransactionFormSchemaType
 } from "../TransactionForm.schema";
+import { useTransactionSteps } from "./useTransactionSteps.hook";
 
 export type TransactionFormValues = TransactionFormSchemaType;
 interface UseTransactionFormProps {
@@ -55,6 +59,7 @@ function creationPayload(data: TransactionFormValues): CreateTransactionDraft {
 
   return {
     ...fields,
+    paymentMethodId: data.paymentMethodId,
     categoriesIds: [...fields.categoriesIds].sort((a, b) => a - b),
     subCategoriesIds: [...fields.subCategoriesIds].sort((a, b) => a - b),
     installments: data.isInstallment
@@ -63,13 +68,32 @@ function creationPayload(data: TransactionFormValues): CreateTransactionDraft {
   };
 }
 
+function updatePayload(
+  data: TransactionFormValues,
+  transactionId: number,
+  date: string
+): UpdateTransactionParams {
+  return {
+    ...transactionFields(data, date),
+    id: transactionId,
+    scope: data.scope,
+    paymentMethodId:
+      data.paymentMethodId === UNCHANGED_PAYMENT_METHOD
+        ? undefined
+        : data.paymentMethodId
+  };
+}
+
 export function useTransactionForm({
   transaction,
   onSuccess
 }: UseTransactionFormProps) {
   const form = useForm({
-    resolver: zodResolver(TransactionFormSchema),
+    resolver: zodResolver(
+      transaction ? TransactionFormSchema : CreateTransactionFormSchema
+    ),
     resetOptions: { keepDirtyValues: true },
+    shouldFocusError: false,
     values: useMemo(
       () => transactionFormDefaultValues(transaction),
       [transaction]
@@ -89,11 +113,9 @@ export function useTransactionForm({
       return;
     }
     if (transaction) {
-      void handleUpdateTransaction({
-        ...transactionFields(data, data.transactionDate.toISOString()),
-        id: transaction.id,
-        scope: data.scope
-      });
+      void handleUpdateTransaction(
+        updatePayload(data, transaction.id, data.transactionDate.toISOString())
+      );
       return;
     }
     void creation.handleCreateTransaction(creationPayload(data));
@@ -102,9 +124,7 @@ export function useTransactionForm({
     if (!transaction || !pendingUpdate || isUpdating) return;
     const date = `${calendarDateString(pendingUpdate.transactionDate)}T00:00:00.000Z`;
     const success = await handleUpdateTransaction({
-      ...transactionFields(pendingUpdate, date),
-      id: transaction.id,
-      scope: pendingUpdate.scope,
+      ...updatePayload(pendingUpdate, transaction.id, date),
       changeAmount,
       changeDate
     });
@@ -125,12 +145,15 @@ export function useTransactionForm({
     setPendingUpdate(null);
   }
 
+  const isLoading = creation.isLoading || isUpdating;
+  const steps = useTransactionSteps({ form, isLoading, onSubmit });
+
   return {
     form,
     saveButton,
     restoreSaveFocus,
-    onSubmit,
-    isLoading: creation.isLoading || isUpdating,
+    steps,
+    isLoading,
     duplicateConfirmation: creation.duplicateConfirmation,
     pendingUpdate,
     cancelUpdate,

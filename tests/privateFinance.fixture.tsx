@@ -4,6 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type { Origin } from "@/entities/origin.entity";
+import type { PaymentMethod } from "@/entities/paymentMethod.entity";
 import { TransactionType } from "@/entities/transaction.entity";
 import { makeStore } from "@/store";
 import type { AuthSessionResponse } from "@/store/services/auth/authService.types";
@@ -45,6 +46,28 @@ export const subCategory = {
   categoryId: category.id
 };
 
+export const paymentMethod: PaymentMethod = {
+  id: 12,
+  name: "Pix",
+  color: "#06b6d4",
+  icon: "QrCode",
+  isActive: true
+};
+export const creditCard: PaymentMethod = {
+  id: 13,
+  name: "Cartão de crédito",
+  color: "#3b82f6",
+  icon: "CreditCard",
+  isActive: true
+};
+export const archivedMethod: PaymentMethod = {
+  id: 14,
+  name: "Boleto antigo",
+  color: "#6b7280",
+  icon: "Wallet",
+  isActive: false
+};
+
 export const expense = {
   id: 17,
   name: "Compra de janeiro",
@@ -56,6 +79,8 @@ export const expense = {
   updatedAt: timestamp.toISOString(),
   userId: account.id,
   origin,
+  paymentMethodId: paymentMethod.id,
+  paymentMethod,
   categories: [category],
   subCategories: [subCategory]
 };

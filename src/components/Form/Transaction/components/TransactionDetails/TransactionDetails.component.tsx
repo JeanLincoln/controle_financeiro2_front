@@ -1,4 +1,3 @@
-import { useFormContext, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 import { ptBR } from "date-fns/locale";
 import { Check, TrendingDown, TrendingUp } from "lucide-react";
@@ -16,7 +15,6 @@ import { CurrencyInput } from "@/components/Input/CurrencyInput.component";
 import { Input } from "@/components/Input/Input.component";
 import { Textarea } from "@/components/Textarea/Textarea.component";
 import {
-  InstallmentScope,
   TransactionType,
   type Transaction
 } from "@/entities/transaction.entity";
@@ -24,13 +22,12 @@ import { cn } from "@/utils/cn.utils";
 
 import {
   MAX_DESCRIPTION_LENGTH,
-  MAX_NAME_LENGTH,
-  type TransactionFormSchemaType
+  MAX_NAME_LENGTH
 } from "../../TransactionForm.schema";
 import { InstallmentFields } from "../InstallmentFields/InstallmentFields.component";
 import { InstallmentScopeSelect } from "../InstallmentScope/InstallmentScope.component";
+import { useTransactionDetails } from "./hooks/useTransactionDetails.hook";
 
-const DATE_RANGE_YEARS = 20;
 const transactionTypes = [
   {
     value: TransactionType.EXPENSE,
@@ -53,36 +50,18 @@ interface TransactionDetailsProps {
 }
 
 export function TransactionDetails({ transaction }: TransactionDetailsProps) {
-  const { control } = useFormContext<TransactionFormSchemaType>();
-  const [isInstallment, scope] = useWatch({
+  const {
     control,
-    name: ["isInstallment", "scope"]
-  });
-  const editingInstallment = Boolean(transaction?.installmentGroupId);
-  const editingMultiple =
-    editingInstallment && scope !== InstallmentScope.SINGLE;
-  const defaultDateLabel = isInstallment
-    ? "Data da primeira parcela"
-    : "Data da transação";
-  const dateLabel = editingMultiple
-    ? "Primeira data da sequência"
-    : defaultDateLabel;
-  const defaultAmountLabel = isInstallment ? "Valor total" : "Valor";
-  const amountLabel = editingInstallment
-    ? "Valor por parcela"
-    : defaultAmountLabel;
+    editingMultiple,
+    amountLabel,
+    dateLabel,
+    installmentValidationDependency,
+    firstCalendarMonth,
+    lastCalendarMonth
+  } = useTransactionDetails(transaction);
 
   return (
-    <section
-      aria-labelledby="transaction-details"
-      className="@container min-w-0 space-y-5 p-4 sm:p-6 lg:p-7"
-    >
-      <h2
-        id="transaction-details"
-        className="text-lg font-semibold tracking-tight"
-      >
-        Dados da transação
-      </h2>
+    <div className="@container min-w-0 space-y-5">
       {transaction?.installmentGroupId && (
         <div className="space-y-3 border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -189,7 +168,7 @@ export function TransactionDetails({ transaction }: TransactionDetailsProps) {
         <FormField
           control={control}
           name="amount"
-          rules={{ deps: isInstallment ? "installmentsCount" : undefined }}
+          rules={{ deps: installmentValidationDependency }}
           render={({ field }) => (
             <FormItem className="grid-cols-1">
               <FormLabel required>{amountLabel}</FormLabel>
@@ -210,7 +189,7 @@ export function TransactionDetails({ transaction }: TransactionDetailsProps) {
         <FormField
           control={control}
           name="transactionDate"
-          rules={{ deps: isInstallment ? "installmentsCount" : undefined }}
+          rules={{ deps: installmentValidationDependency }}
           render={({ field }) => (
             <FormItem className="grid-cols-1">
               <FormLabel required className="text-left">
@@ -223,17 +202,8 @@ export function TransactionDetails({ transaction }: TransactionDetailsProps) {
                   showCalendarIcon
                   locale={ptBR}
                   aria-label={`${dateLabel}, ${field.value?.toLocaleDateString("pt-BR") ?? "selecione a data"}`}
-                  startMonth={new Date(1900, 0, 1)}
-                  endMonth={
-                    new Date(
-                      Math.max(
-                        new Date().getFullYear() + DATE_RANGE_YEARS,
-                        field.value?.getFullYear() ?? 0
-                      ),
-                      11,
-                      31
-                    )
-                  }
+                  startMonth={firstCalendarMonth}
+                  endMonth={lastCalendarMonth}
                   date={field.value}
                   onSelectDate={field.onChange}
                   placeholder="Selecione a data"
@@ -276,6 +246,6 @@ export function TransactionDetails({ transaction }: TransactionDetailsProps) {
           </FormItem>
         )}
       />
-    </section>
+    </div>
   );
 }

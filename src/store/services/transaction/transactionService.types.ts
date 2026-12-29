@@ -71,6 +71,8 @@ export type TransactionWriteFields = Omit<
   | "transactionDate"
   | "userId"
   | "origin"
+  | "paymentMethod"
+  | "paymentMethodId"
   | "categories"
   | "subCategories"
   | "createdAt"
@@ -83,6 +85,7 @@ export type TransactionWriteFields = Omit<
 };
 
 export type CreateTransactionDraft = TransactionWriteFields & {
+  paymentMethodId: number;
   installments?: { count: number };
 };
 
@@ -92,6 +95,7 @@ export type CreateTransactionParams = CreateTransactionDraft & {
 };
 
 export type UpdateTransactionParams = TransactionWriteFields & {
+  paymentMethodId?: number;
   id: number;
   scope?: InstallmentScope;
   changeAmount?: boolean;

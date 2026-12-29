@@ -44,6 +44,7 @@ export function InstallmentEditConfirmation({
     isEmpty,
     retry,
     ready,
+    keepsPaymentMethod,
     totalAmount,
     newAmount,
     newTotal,
@@ -112,6 +113,14 @@ export function InstallmentEditConfirmation({
             </p>
           </div>
           <dl className="divide-y tabular-nums">
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-3 py-2.5">
+              <dt className="text-muted-foreground">Método de pagamento</dt>
+              <dd className="font-medium">
+                {keepsPaymentMethod
+                  ? "Métodos mantidos"
+                  : "Aplicar o método escolhido"}
+              </dd>
+            </div>
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-3 py-2.5">
               <dt className="text-muted-foreground">Total atual</dt>
               <dd className="font-medium">

@@ -4,6 +4,7 @@ import { AuthService } from "../services/auth/auth.service";
 import { CategoryService } from "../services/category/category.service";
 import { DashboardService } from "../services/dashboard/dashboard.service";
 import { OriginService } from "../services/origin/origin.service";
+import { PaymentMethodService } from "../services/paymentMethod/paymentMethod.service";
 import { SubCategoryService } from "../services/subCategory/subCategory.service";
 import { TransactionService } from "../services/transaction/transaction.service";
 import { UserService } from "../services/user/user.service";
@@ -15,6 +16,7 @@ const reducer = combineReducers({
   [AuthService.reducerPath]: AuthService.reducer,
   [DashboardService.reducerPath]: DashboardService.reducer,
   [OriginService.reducerPath]: OriginService.reducer,
+  [PaymentMethodService.reducerPath]: PaymentMethodService.reducer,
   [CategoryService.reducerPath]: CategoryService.reducer,
   [SubCategoryService.reducerPath]: SubCategoryService.reducer,
   [TransactionService.reducerPath]: TransactionService.reducer,

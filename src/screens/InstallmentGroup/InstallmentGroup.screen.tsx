@@ -11,6 +11,7 @@ import {
   formatInstallmentAmount,
   formatInstallmentDate
 } from "@/utils/installments.utils";
+import { formatPaymentMethodName } from "@/utils/paymentMethod.utils";
 
 import { useInstallmentGroupScreen } from "./hooks/useInstallmentGroupScreen.hook";
 
@@ -102,6 +103,7 @@ function InstallmentGroupContent({ groupId }: { groupId: number }) {
                   <th className="p-3 text-left">Parcela</th>
                   <th className="p-3 text-left">Nome</th>
                   <th className="p-3 text-left">Data</th>
+                  <th className="p-3 text-left">Método</th>
                   <th className="p-3 text-right">Valor</th>
                   <th className="p-3">Ações</th>
                 </tr>
@@ -115,6 +117,9 @@ function InstallmentGroupContent({ groupId }: { groupId: number }) {
                     <td className="p-3">{row.name}</td>
                     <td className="p-3 whitespace-nowrap">
                       {formatInstallmentDate(String(row.transactionDate))}
+                    </td>
+                    <td className="p-3">
+                      {formatPaymentMethodName(row.paymentMethod)}
                     </td>
                     <td className="p-3 text-right whitespace-nowrap">
                       {formatInstallmentAmount(row.amount)}
