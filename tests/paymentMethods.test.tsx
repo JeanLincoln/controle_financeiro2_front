@@ -143,8 +143,8 @@ test("mostra falha, permite repetir a consulta e pagina os métodos ativos", asy
   expect(screen.queryByText("Nenhum método ativo.")).toBeNull();
 
   await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
-  await screen.findByText(paymentMethod.name);
-  expect(screen.getByText(creditCard.name)).toBeDefined();
+  await screen.findByText(creditCard.name);
+  expect(screen.getByText(paymentMethod.name)).toBeDefined();
   expect(
     screen.queryByRole("button", { name: archivedMethod.name })
   ).toBeNull();
@@ -169,7 +169,7 @@ test("busca o catálogo novamente ao trocar de conta, com cache isolado", async 
       ? fetch(request)
       : Promise.resolve(relationResponse(pathname));
   });
-  const store = await openPaymentStep(userEvent.setup());
+  const store = await openPaymentStep(userEvent.setup(), true);
   await screen.findByText(paymentMethod.name);
 
   act(() => {

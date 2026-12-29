@@ -32,7 +32,8 @@ export function PaymentMethodField({ transaction }: PaymentMethodFieldProps) {
     handleSave,
     selectMethod,
     selectedMethodId,
-    currentMethod,
+    archivedMethodLabel,
+    isKeepingCurrentMethod,
     keepCurrentMethod,
     confirmArchive,
     isArchiving,
@@ -60,21 +61,21 @@ export function PaymentMethodField({ transaction }: PaymentMethodFieldProps) {
                 description="Escolha como a transação foi paga ou recebida."
                 onCreate={openCreation}
               />
-              {currentMethod && (
+              {archivedMethodLabel && (
                 <Button
                   type="button"
-                  variant={currentMethod.isSelected ? "secondary" : "outline"}
+                  variant={isKeepingCurrentMethod ? "secondary" : "outline"}
                   className="h-auto min-h-10 max-w-full text-left whitespace-normal"
-                  aria-pressed={currentMethod.isSelected}
+                  aria-pressed={isKeepingCurrentMethod}
                   onClick={keepCurrentMethod}
                 >
-                  {currentMethod.label}
+                  Manter atual · {archivedMethodLabel}
                 </Button>
               )}
               {transaction?.installmentGroupId && (
                 <FormDescription>
-                  Ao manter o método atual, cada parcela conserva o próprio
-                  método.
+                  Se você conservar a seleção original, cada parcela mantém seu
+                  método de pagamento.
                 </FormDescription>
               )}
               <RelationListState
@@ -83,7 +84,9 @@ export function PaymentMethodField({ transaction }: PaymentMethodFieldProps) {
                 isError={catalog.isError}
                 isEmpty={catalog.methods.length === 0}
                 onRetry={catalog.refetch}
-              >
+                children={null}
+              />
+              {catalog.methods.length > 0 && (
                 <div className="grid grid-cols-1 gap-1">
                   {catalog.methods.map((method) => (
                     <RelationOptionCard
@@ -97,7 +100,7 @@ export function PaymentMethodField({ transaction }: PaymentMethodFieldProps) {
                     />
                   ))}
                 </div>
-              </RelationListState>
+              )}
               {catalog.canLoadMore && (
                 <Button
                   ref={catalog.loadMoreRef}

@@ -368,9 +368,19 @@ test("edita a transação privada e atualiza os totais do dashboard", async () =
 });
 
 test.each([
-  ["mantém os métodos de cada parcela", false],
-  ["aplica o novo método às parcelas selecionadas", true]
-] as const)("%s ao confirmar a edição", async (_, replaceMethod) => {
+  [
+    "mantém os métodos das parcelas quando o atual está arquivado",
+    archivedMethod,
+    "keep"
+  ],
+  [
+    "mantém os métodos das parcelas ao voltar à seleção ativa original",
+    paymentMethod,
+    "restore"
+  ],
+  ["aplica o novo método às parcelas selecionadas", archivedMethod, "replace"]
+] as const)("%s", async (_, originalMethod, selection) => {
+  const replaceMethod = selection === "replace";
   const groupId = 11;
   const installmentGroup = {
     id: groupId,
@@ -383,20 +393,23 @@ test.each([
     installmentGroupId: groupId,
     installmentGroup,
     installmentNumber: 1,
-    paymentMethodId: archivedMethod.id,
-    paymentMethod: archivedMethod
+    paymentMethodId: originalMethod.id,
+    paymentMethod: originalMethod
   };
   const secondInstallment = {
     ...installment,
     id: installment.id + 1,
     installmentNumber: 2,
-    paymentMethodId: paymentMethod.id,
-    paymentMethod
+    paymentMethodId: creditCard.id,
+    paymentMethod: creditCard
   };
   const fetch = stubFormApi((request) => {
     const { pathname } = new URL(request.url);
     if (pathname === expensePath && request.method === "GET") {
       return Response.json(installment);
+    }
+    if (pathname === "/payment-methods" && selection === "restore") {
+      return pageResponse([creditCard]);
     }
     if (pathname === `/transaction/installments/${groupId}`) {
       return Response.json({
@@ -424,7 +437,25 @@ test.each([
   ).focus();
   await user.keyboard("{Enter}");
   await advance(user);
-  if (replaceMethod) await selectPaymentMethod(user, creditCard.name);
+  await screen.findByRole("heading", { name: "Método de pagamento" });
+  const keepCurrent = screen.queryByRole("button", { name: /^Manter atual/ });
+  if (originalMethod.isActive) {
+    expect(keepCurrent).toBeNull();
+    const originalOption = await screen.findByRole("button", {
+      name: originalMethod.name
+    });
+    expect(originalOption.getAttribute("aria-pressed")).toBe("true");
+  } else {
+    expect(keepCurrent?.getAttribute("aria-pressed")).toBe("true");
+  }
+  if (selection !== "keep") await selectPaymentMethod(user, creditCard.name);
+  if (selection === "restore") {
+    await selectPaymentMethod(user, originalMethod.name);
+    const originalOption = screen.getByRole("button", {
+      name: originalMethod.name
+    });
+    expect(originalOption.getAttribute("aria-pressed")).toBe("true");
+  }
   await finishRelationships(user);
   await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
   const confirmation = await screen.findByRole("alertdialog", {
