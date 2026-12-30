@@ -8,6 +8,7 @@ import type { PaymentMethod } from "@/entities/paymentMethod.entity";
 import { TransactionType } from "@/entities/transaction.entity";
 import { makeStore } from "@/store";
 import type { AuthSessionResponse } from "@/store/services/auth/authService.types";
+import type { CategoryTreeNode } from "@/store/services/category/categoryService.types";
 import type { PaginationResponse } from "@/store/services/services.types";
 import { AuthActions } from "@/store/slices/auth/auth.slice";
 
@@ -38,6 +39,15 @@ export const category = {
   id: 4,
   name: "Alimentação",
   icon: "Utensils"
+};
+export const categoryNode: CategoryTreeNode = {
+  id: category.id,
+  name: category.name,
+  parentId: null,
+  isArchived: false,
+  description: null,
+  color: null,
+  icon: null
 };
 export const subCategory = {
   ...category,
@@ -85,11 +95,11 @@ export const expense = {
   subCategories: [subCategory]
 };
 
-export function pageResponse<T>(
+function pagePayload<T>(
   data: T[],
   metadata: Partial<PaginationResponse["pagination"]> = {}
 ) {
-  return Response.json({
+  return {
     data,
     pagination: {
       firstPage: 1,
@@ -104,7 +114,22 @@ export function pageResponse<T>(
       hasPrevious: false,
       ...metadata
     }
-  });
+  };
+}
+
+export function pageResponse<T>(
+  data: T[],
+  metadata?: Partial<PaginationResponse["pagination"]>
+) {
+  return Response.json(pagePayload(data, metadata));
+}
+
+export function categoryListResponse(
+  data = [categoryNode],
+  ancestors: CategoryTreeNode[] = [],
+  metadata?: Partial<PaginationResponse["pagination"]>
+) {
+  return Response.json({ ...pagePayload(data, metadata), ancestors });
 }
 
 export function renderPrivateFinance(view: ReactNode) {

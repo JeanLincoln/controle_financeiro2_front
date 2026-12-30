@@ -4,14 +4,11 @@ import { toast } from "sonner";
 import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useFindAllCategoriesQuery } from "@/store/services/category/category.service";
 import type { CategoryFindAllParams } from "@/store/services/category/categoryService.types";
-import { SortOrder } from "@/store/services/services.types";
 
 export function useFindAllCategories() {
   const [filters, setFilters] = useState<CategoryFindAllParams>({
     limit: 10,
-    page: 1,
-    sortBy: "createdAt",
-    sortOrder: SortOrder.DESC
+    page: 1
   });
   const {
     data: categories,

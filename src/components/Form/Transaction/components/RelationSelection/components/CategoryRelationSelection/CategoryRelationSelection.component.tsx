@@ -1,5 +1,5 @@
 import { CategoryForm } from "@/components/Form/Category/Category.form";
-import type { Category } from "@/entities/category.entity";
+import type { CategoryFormParams } from "@/components/Form/Category/hooks/useCategoryForm.hook";
 import type { SubCategory } from "@/entities/subCategory.entity";
 
 import { useCategoryRelationSelection } from "../../hooks/useCategoryRelationSelection.hook";
@@ -10,7 +10,7 @@ import { RelationListState } from "../RelationListState/RelationListState.compon
 import { RelationOptionCard } from "../RelationOptionCard/RelationOptionCard.component";
 
 type CategoryRelationSelectionProps = {
-  categories: Category[];
+  categories: CategoryFormParams[];
   subCategories: SubCategory[];
   isLoading: boolean;
   isError: boolean;

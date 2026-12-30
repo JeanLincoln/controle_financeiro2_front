@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { MemoryRouter } from "react-router";
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, expect, test, vi } from "vitest";
@@ -11,7 +11,8 @@ import TransactionScreen from "@/screens/Transaction/Transaction.screen";
 import {
   account,
   archivedMethod,
-  category,
+  categoryListResponse,
+  categoryNode,
   cleanUpPrivateFinance,
   expense,
   origin,
@@ -28,7 +29,11 @@ afterEach(cleanUpPrivateFinance);
 
 const filterTimeout = { timeout: 4000 };
 
-function stubListApi(listResponse: (query: URLSearchParams) => Response) {
+function stubListApi(
+  listResponse: (query: URLSearchParams) => Response,
+  categoriesResponse: (query: URLSearchParams) => Response = () =>
+    categoryListResponse()
+) {
   const list = vi.fn(listResponse);
   vi.stubGlobal("fetch", (request: Request) => {
     const { pathname, searchParams } = new URL(request.url);
@@ -38,8 +43,8 @@ function stubListApi(listResponse: (query: URLSearchParams) => Response) {
         return Promise.resolve(list(searchParams));
       case "/origin/options":
         return Promise.resolve(pageResponse([origin]));
-      case "/categories/options":
-        return Promise.resolve(pageResponse([category]));
+      case "/categories":
+        return Promise.resolve(categoriesResponse(searchParams));
       case "/sub-categories/options":
         return Promise.resolve(pageResponse([subCategory]));
       default:
@@ -109,6 +114,72 @@ test("pagina a lista privada e volta à primeira página ao filtrar pelo nome", 
     sortOrder: "DESC"
   });
   expect(screen.queryByText(secondPageExpense.name)).toBeNull();
+});
+
+test("pagina o filtro pelo catálogo e permite selecionar uma categoria arquivada", async () => {
+  const ancestor = { ...categoryNode, id: 21, name: "Despesas da casa" };
+  const archivedCategory = {
+    ...categoryNode,
+    id: 22,
+    name: "Categoria arquivada",
+    parentId: ancestor.id,
+    isArchived: true
+  };
+  const categories = vi.fn((query: URLSearchParams) =>
+    query.get("page") === "2"
+      ? categoryListResponse([archivedCategory], [ancestor], {
+          page: 2,
+          lastPage: 2,
+          total: 2,
+          totalPages: 2,
+          hasPrevious: true
+        })
+      : categoryListResponse([categoryNode], [], {
+          lastPage: 2,
+          total: 2,
+          totalPages: 2,
+          hasNext: true
+        })
+  );
+  const list = stubListApi(() => pageResponse([expense]), categories);
+  let loadNextPage: (() => void) | undefined;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      readonly observe: () => void;
+
+      constructor(
+        onIntersect: (entries: { isIntersecting: boolean }[]) => void
+      ) {
+        this.observe = () => {
+          loadNextPage = () => onIntersect([{ isIntersecting: true }]);
+        };
+      }
+
+      disconnect() {}
+    }
+  );
+  const user = userEvent.setup();
+  renderTransactionList();
+
+  await user.click(
+    await screen.findByRole("button", { name: "Filtre por categorias..." })
+  );
+  expect(screen.getByRole("button", { name: categoryNode.name })).toBeDefined();
+  expect(loadNextPage).toBeDefined();
+  await act(async () => loadNextPage?.());
+
+  const option = await screen.findByRole("button", {
+    name: archivedCategory.name
+  });
+  expect(categories.mock.lastCall?.[0].get("page")).toBe("2");
+  expect(screen.queryByRole("button", { name: ancestor.name })).toBeNull();
+  await user.click(option);
+  await waitFor(() => {
+    expect(list.mock.lastCall?.[0].getAll("categoriesIds")).toEqual([
+      String(archivedCategory.id)
+    ]);
+  }, filterTimeout);
 });
 
 test.each([403, 500])(

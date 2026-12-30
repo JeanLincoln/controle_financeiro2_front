@@ -3,25 +3,15 @@ import { useState } from "react";
 import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
 import { useInfiniteFindAllCategoriesInfiniteQuery } from "@/store/services/category/category.service";
 import type { CategoryFindAllParams } from "@/store/services/category/categoryService.types";
-import {
-  SortOrder,
-  type OmitPagination
-} from "@/store/services/services.types";
+import type { OmitPagination } from "@/store/services/services.types";
 
 type UseGetInfiniteCategoryFindAllProps = Partial<
   OmitPagination<CategoryFindAllParams>
 >;
 export function useInfiniteFindAllCategories(
-  { name, sortBy, sortOrder }: UseGetInfiniteCategoryFindAllProps = {
-    sortBy: "updatedAt",
-    sortOrder: SortOrder.DESC
-  }
+  initialFilters: UseGetInfiniteCategoryFindAllProps = {}
 ) {
-  const [filters, setFilters] = useState<CategoryFindAllParams>({
-    name,
-    sortBy,
-    sortOrder
-  });
+  const [filters, setFilters] = useState<CategoryFindAllParams>(initialFilters);
 
   const {
     data: categories,
@@ -33,9 +23,16 @@ export function useInfiniteFindAllCategories(
     refetch
   } = useInfiniteFindAllCategoriesInfiniteQuery(useSessionQueryArgs(filters));
 
-  const formattedCategories = categories
-    ? categories.pages.flatMap((page) => page.data)
-    : [];
+  const formattedCategories = (
+    categories?.pages.flatMap((page) => page.data) ?? []
+  )
+    .filter((category) => !category.isArchived)
+    .map((category) => ({
+      ...category,
+      description: category.description ?? "",
+      color: category.color ?? "",
+      icon: category.icon ?? ""
+    }));
 
   return {
     categories: formattedCategories,

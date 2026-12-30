@@ -1,40 +1,23 @@
 import type { Category } from "@/entities/category.entity";
 import type { SubCategory } from "@/entities/subCategory.entity";
 
-import type {
-  GetOptionsProps,
-  PaginationProps,
-  PaginationResponse,
-  SortAndPaginationProps,
-  SortOrder
-} from "../services.types";
+import type { PaginationProps, PaginationResponse } from "../services.types";
 
-export type CategoryFindAllFilters = {
-  name?: string;
+export type CategoryFindAllParams = PaginationProps & {
+  search?: string;
 };
 
-export const CategorySortableFields = {
-  Nome: "name",
-  Descrição: "description",
-  "Criado em": "createdAt",
-  "Atualizado em": "updatedAt"
-} as const;
-
-export type CategorySortBy =
-  (typeof CategorySortableFields)[keyof typeof CategorySortableFields];
-
-export type CategoryFindAllSortAndPaginationProps =
-  SortAndPaginationProps<CategorySortBy>;
-
-export type CategoryFindAllParams = CategoryFindAllSortAndPaginationProps &
-  CategoryFindAllFilters;
-
-export type CategoryWithSubCategoriesTags = Category & {
-  subCategories: Pick<SubCategory, "id" | "name" | "icon" | "color">[];
+export type CategoryTreeNode = Pick<Category, "id" | "name"> & {
+  parentId: number | null;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
+  isArchived: boolean;
 };
 
 export type CategoryFindAllResponse = PaginationResponse & {
-  data: CategoryWithSubCategoriesTags[];
+  data: CategoryTreeNode[];
+  ancestors: CategoryTreeNode[];
 };
 
 export type CategoryFindByIdParams = Pick<Category, "id">;
@@ -48,10 +31,3 @@ export type CreateCategoryResponse = {
   id: number;
 };
 export type DeleteCategoryParams = CategoryFindByIdParams;
-
-export type CategoryOptionsParams = PaginationProps & {
-  sortOrder: SortOrder;
-  search?: string;
-};
-
-export type CategoryOptionsResponse = GetOptionsProps;

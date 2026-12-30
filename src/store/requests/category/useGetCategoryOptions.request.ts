@@ -1,42 +1,33 @@
 import { toast } from "sonner";
 
 import { useSessionQueryArgs } from "@/store/hooks/useSession.hook";
-import { useGetCategoriesOptionsInfiniteQuery } from "@/store/services/category/category.service";
-import type { CategoryOptionsParams } from "@/store/services/category/categoryService.types";
-import {
-  SortOrder,
-  type OmitPagination
-} from "@/store/services/services.types";
+import { useInfiniteFindAllCategoriesInfiniteQuery } from "@/store/services/category/category.service";
+import type { CategoryFindAllParams } from "@/store/services/category/categoryService.types";
+import type { OmitPagination } from "@/store/services/services.types";
 
-type UseGetInfiniteCategoryOptionsProps = Partial<
-  OmitPagination<CategoryOptionsParams>
->;
-
-export function useGetInfiniteCategoryOptions({
-  sortOrder = SortOrder.DESC,
-  search
-}: UseGetInfiniteCategoryOptionsProps) {
+export function useGetInfiniteCategoryOptions(
+  filters: OmitPagination<CategoryFindAllParams>
+) {
   const {
-    data: categoriesOptions,
+    currentData: categories,
     isLoading,
     isFetching,
     isError,
     fetchNextPage,
     hasNextPage
-  } = useGetCategoriesOptionsInfiniteQuery(
-    useSessionQueryArgs({ sortOrder, search })
-  );
+  } = useInfiniteFindAllCategoriesInfiniteQuery(useSessionQueryArgs(filters));
 
   if (isError) {
     toast.error("Houve um erro ao buscar as opções de categoria.");
   }
 
-  const formattedCategoriesOptions = categoriesOptions
-    ? categoriesOptions.pages.flatMap((page) => page.data)
-    : [];
+  const categoriesOptions =
+    categories?.pages
+      .flatMap((page) => page.data)
+      .map(({ id, name }) => ({ id, name })) ?? [];
 
   return {
-    categoriesOptions: formattedCategoriesOptions,
+    categoriesOptions,
     fetchNextPage,
     hasNextPage,
     isLoading: isLoading || isFetching

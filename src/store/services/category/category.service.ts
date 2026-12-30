@@ -16,8 +16,6 @@ import type {
   CategoryFindAllResponse,
   CategoryFindByIdParams,
   CategoryFindByIdResponse,
-  CategoryOptionsParams,
-  CategoryOptionsResponse,
   CreateCategoryParams,
   CreateCategoryResponse,
   DeleteCategoryParams,
@@ -73,23 +71,6 @@ export const CategoryService = createApi({
       }),
       providesTags: ["Category"]
     }),
-    getCategoriesOptions: builder.infiniteQuery<
-      CategoryOptionsResponse,
-      SessionQueryArgs<OmitPagination<CategoryOptionsParams>>,
-      PaginationProps
-    >({
-      infiniteQueryOptions: DEFAULT_INFINITE_QUERY_OPTIONS,
-      query: ({ pageParam, queryArg: { params, sessionKey } }) => ({
-        sessionKey,
-        method: "GET",
-        url: "/categories/options",
-        params: {
-          ...pageParam,
-          ...params
-        }
-      }),
-      providesTags: ["Category"]
-    }),
     createCategory: builder.mutation<
       CreateCategoryResponse,
       CreateCategoryParams
@@ -124,7 +105,6 @@ export const {
   useInfiniteFindAllCategoriesInfiniteQuery,
   useLazyFindAllCategoriesQuery,
   useLazyFindCategoryByIdQuery,
-  useGetCategoriesOptionsInfiniteQuery,
   useCreateCategoryMutation,
   useUpdateCategoryMutation,
   useDeleteCategoryMutation

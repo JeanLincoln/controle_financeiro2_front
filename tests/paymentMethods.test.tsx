@@ -13,7 +13,7 @@ import { AuthActions, selectSessionKey } from "@/store/slices/auth/auth.slice";
 import {
   account,
   archivedMethod,
-  category,
+  categoryListResponse,
   cleanUpPrivateFinance,
   creditCard,
   expense,
@@ -66,7 +66,7 @@ async function openPaymentStep(
 
 function relationResponse(pathname: string) {
   if (pathname === "/origin") return pageResponse([origin]);
-  if (pathname === "/categories") return pageResponse([category]);
+  if (pathname === "/categories") return categoryListResponse();
   if (pathname === "/sub-categories") return pageResponse([subCategory]);
 }
 

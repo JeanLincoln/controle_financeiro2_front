@@ -24,6 +24,8 @@ import type { BalanceResponse } from "@/store/services/dashboard/dashboardServic
 import {
   archivedMethod,
   category,
+  categoryListResponse,
+  categoryNode,
   cleanUpPrivateFinance,
   creditCard,
   expense,
@@ -92,7 +94,7 @@ function stubFormApi(onRequest?: (request: Request) => Response | undefined) {
       if (pathname === "/origin")
         return Promise.resolve(pageResponse([origin]));
       if (pathname === "/categories")
-        return Promise.resolve(pageResponse([category]));
+        return Promise.resolve(categoryListResponse());
       if (pathname === "/sub-categories")
         return Promise.resolve(pageResponse([subCategory]));
       if (pathname === expensePath)
@@ -225,12 +227,24 @@ test("confirma duplicidade com a mesma chave e os mesmos dados do cadastro avuls
       )
     )
     .mockImplementationOnce(() => new Response(null, { status: 201 }));
-  const fetch = stubFormApi((request) =>
-    request.method === "POST" &&
-    new URL(request.url).pathname === "/transaction"
-      ? create()
-      : undefined
-  );
+  const ancestor = { ...categoryNode, id: 7, name: "Despesas da casa" };
+  const archived = {
+    ...categoryNode,
+    id: 8,
+    name: "Categoria arquivada",
+    isArchived: true
+  };
+  const fetch = stubFormApi((request) => {
+    const { pathname } = new URL(request.url);
+    if (request.method === "POST" && pathname === "/transaction")
+      return create();
+    if (request.method === "GET" && pathname === "/categories") {
+      return categoryListResponse(
+        [{ ...categoryNode, parentId: ancestor.id }, archived],
+        [ancestor]
+      );
+    }
+  });
   const user = userEvent.setup();
   renderTransactionForm();
   await enterExpense(user, "20,35");
@@ -240,6 +254,8 @@ test("confirma duplicidade com a mesma chave e os mesmos dados do cadastro avuls
   await user.click(await screen.findByRole("button", { name: origin.name }));
   await advance(user);
   await user.click(await screen.findByRole("button", { name: category.name }));
+  expect(screen.queryByRole("button", { name: ancestor.name })).toBeNull();
+  expect(screen.queryByRole("button", { name: archived.name })).toBeNull();
   await advance(user);
   await user.click(
     await screen.findByRole("button", { name: subCategory.name })
