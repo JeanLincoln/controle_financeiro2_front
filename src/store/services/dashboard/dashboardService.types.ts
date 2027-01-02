@@ -1,6 +1,5 @@
 import type { CategoryRanking } from "@/entities/category.entity";
 import type { OriginRanking } from "@/entities/origin.entity";
-import type { SubCategoryRanking } from "@/entities/subCategory.entity";
 import type {
   TransactionRanking,
   TransactionType
@@ -57,6 +56,5 @@ export interface RankingParams {
 }
 
 export type CategoryRankingResponse = CategoryRanking;
-export type SubCategoryRankingResponse = SubCategoryRanking;
 export type OriginRankingResponse = OriginRanking;
 export type TransactionRankingResponse = TransactionRanking;

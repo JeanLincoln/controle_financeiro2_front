@@ -1,8 +1,7 @@
-import { Building2, CreditCard, FolderOpen, Tags } from "lucide-react";
+import { Building2, CreditCard, FolderOpen } from "lucide-react";
 
 import { useCategoryRanking } from "@/store/requests/dashboard/useCategoryRanking.request";
 import { useOriginRanking } from "@/store/requests/dashboard/useOriginRanking.request";
-import { useSubCategoryRanking } from "@/store/requests/dashboard/useSubCategoryRanking.request";
 import { useTransactionRanking } from "@/store/requests/dashboard/useTransactionRanking.request";
 
 import "swiper/css";
@@ -36,18 +35,11 @@ const BREAKPOINTS_CONFIG = {
 };
 
 export function RankingCardsSwiper() {
-  const {
-    categoryRankingType,
-    originRankingType,
-    subCategoryRankingType,
-    transactionRankingType
-  } = useRankingFilters();
+  const { categoryRankingType, originRankingType, transactionRankingType } =
+    useRankingFilters();
 
   const category = useCategoryRanking({
     type: categoryRankingType
-  });
-  const subCategory = useSubCategoryRanking({
-    type: subCategoryRankingType
   });
   const origin = useOriginRanking({
     type: originRankingType
@@ -67,7 +59,7 @@ export function RankingCardsSwiper() {
         pagination={{ clickable: true }}
         mousewheel
         keyboard
-        loop
+        rewind
         className="pb-10"
       >
         <SwiperSlide>
@@ -76,14 +68,6 @@ export function RankingCardsSwiper() {
             data={category.categoryData}
             isLoading={category.isLoadingCategory}
             icon={<FolderOpen className="h-5 w-5" />}
-          />
-        </SwiperSlide>
-        <SwiperSlide>
-          <RankingCard
-            name="subcategorias"
-            data={subCategory.subCategoryData}
-            isLoading={subCategory.isLoadingSubCategory}
-            icon={<Tags className="h-5 w-5" />}
           />
         </SwiperSlide>
         <SwiperSlide>

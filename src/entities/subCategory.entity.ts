@@ -1,5 +1,3 @@
-import type { TransactionType } from "./transaction.entity";
-
 export interface SubCategory {
   id: number;
   name: string;
@@ -10,13 +8,3 @@ export interface SubCategory {
   icon: string;
   categoryId: number;
 }
-
-export type SubCategoryRanking = {
-  id: number;
-  name: string;
-  icon: string;
-  color: string;
-  type: keyof typeof TransactionType;
-  amount: string;
-  ranking: string;
-}[];

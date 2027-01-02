@@ -10,7 +10,6 @@ import type {
   CategoryRankingResponse,
   OriginRankingResponse,
   RankingParams,
-  SubCategoryRankingResponse,
   TransactionRankingResponse,
   TransactionsGraphParams,
   TransactionsGraphResponse
@@ -61,20 +60,6 @@ export const DashboardService = createApi({
       }),
       providesTags: ["Balance"]
     }),
-    subCategoryRanking: builder.query<
-      SubCategoryRankingResponse,
-      SessionQueryArgs<RankingParams>
-    >({
-      query: ({ sessionKey, params: { type } }) => ({
-        sessionKey,
-        method: "GET",
-        url: "/dashboard/sub-category-ranking",
-        params: {
-          type
-        }
-      }),
-      providesTags: ["Balance"]
-    }),
     transactionRanking: builder.query<
       TransactionRankingResponse,
       SessionQueryArgs<RankingParams>
@@ -110,7 +95,6 @@ export const {
   useBalanceQuery,
   useTransactionsGraphQuery,
   useOriginRankingQuery,
-  useSubCategoryRankingQuery,
   useTransactionRankingQuery,
   useCategoryRankingQuery
 } = DashboardService;
