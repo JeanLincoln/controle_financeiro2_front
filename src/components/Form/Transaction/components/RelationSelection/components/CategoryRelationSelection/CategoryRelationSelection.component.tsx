@@ -1,6 +1,5 @@
 import { CategoryForm } from "@/components/Form/Category/Category.form";
 import type { CategoryFormParams } from "@/components/Form/Category/hooks/useCategoryForm.hook";
-import type { SubCategory } from "@/entities/subCategory.entity";
 
 import { useCategoryRelationSelection } from "../../hooks/useCategoryRelationSelection.hook";
 import { useRelationDialogFocus } from "../../hooks/useRelationDialogFocus.hook";
@@ -11,7 +10,6 @@ import { RelationOptionCard } from "../RelationOptionCard/RelationOptionCard.com
 
 type CategoryRelationSelectionProps = {
   categories: CategoryFormParams[];
-  subCategories: SubCategory[];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -19,7 +17,6 @@ type CategoryRelationSelectionProps = {
 
 export function CategoryRelationSelection({
   categories,
-  subCategories,
   isLoading,
   isError,
   onRetry
@@ -32,13 +29,13 @@ export function CategoryRelationSelection({
     handleCategoryDialogOpenChange,
     handleCategorySuccess,
     toggleCategorySelection,
-    categoriesIds,
+    categoryIds,
     categoryPendingDeletion,
     isDeletingCategory,
     openCategoryDeletionDialog,
     handleCategoryDeletionDialogOpenChange,
     confirmCategoryDeletion
-  } = useCategoryRelationSelection({ subCategories });
+  } = useCategoryRelationSelection();
 
   const { rememberTrigger, restoreFocus, createButton } =
     useRelationDialogFocus();
@@ -66,7 +63,7 @@ export function CategoryRelationSelection({
             <RelationOptionCard
               key={category.id}
               option={category}
-              isSelected={categoriesIds.includes(category.id)}
+              isSelected={categoryIds.includes(category.id)}
               onSelect={() => toggleCategorySelection(category.id)}
               onEdit={() => openCategoryEditionDialog(category)}
               onDelete={() => openCategoryDeletionDialog(category)}

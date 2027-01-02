@@ -92,7 +92,7 @@ export const expense = {
   paymentMethodId: paymentMethod.id,
   paymentMethod,
   categories: [category],
-  subCategories: [subCategory]
+  categoryIds: [category.id]
 };
 
 function pagePayload<T>(

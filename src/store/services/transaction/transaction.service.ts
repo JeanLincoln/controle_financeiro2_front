@@ -46,43 +46,20 @@ export const TransactionService = createApi({
           data: Transaction[];
         }
       ) => {
-        const transactions = [...response.data];
-        const transformedTransactions = transactions.map((transaction) => {
-          const formattedCategories = transaction.categories.map(
-            (category) => ({
-              id: category.id,
-              name: category.name,
-              icon: category.icon,
-              color: category.color
-            })
-          );
-
-          const formattedSubCategories = transaction.subCategories.map(
-            (subCategory) => ({
-              id: subCategory.id,
-              name: subCategory.name,
-              icon: subCategory.icon,
-              color: subCategory.color
-            })
-          );
-
-          const displayedCategoriesAndSubCategories = [
-            ...formattedCategories,
-            ...formattedSubCategories
-          ].map((item, index) => ({
-            id: `${transaction.id}-${item.id}-${index}`,
-            name: item.name,
-            icon: item.icon,
-            color: item.color
-          }));
-
-          return {
+        return {
+          ...response,
+          data: response.data.map((transaction) => ({
             ...transaction,
-            displayedCategoriesAndSubCategories
-          };
-        });
-
-        return { ...response, data: transformedTransactions };
+            displayedCategories: transaction.categories.map(
+              ({ id, name, icon, color }) => ({
+                id: `${transaction.id}-${id}`,
+                name,
+                icon: icon ?? "",
+                color: color ?? ""
+              })
+            )
+          }))
+        };
       }
     }),
     findTransactionById: builder.query<
@@ -120,10 +97,12 @@ export const TransactionService = createApi({
       invalidatesTags: invalidatesSessionTag("Transaction")
     }),
     updateTransaction: builder.mutation<void, UpdateTransactionParams>({
-      query: ({ id, scope, changeAmount, changeDate, ...body }) => ({
+      query: ({ id, groupId, ...body }) => ({
         method: "PUT",
-        url: `/transaction/${id}`,
-        params: { scope, changeAmount, changeDate },
+        url:
+          groupId === undefined
+            ? `/transaction/${id}`
+            : `/transaction/installments/${groupId}`,
         body
       }),
       invalidatesTags: invalidatesSessionTag("Transaction")

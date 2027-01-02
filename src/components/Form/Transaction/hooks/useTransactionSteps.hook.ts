@@ -18,8 +18,7 @@ export const TRANSACTION_STEPS = [
       "transactionDate",
       "description",
       "isInstallment",
-      "installmentsCount",
-      "scope"
+      "installmentsCount"
     ]
   },
   {
@@ -28,12 +27,7 @@ export const TRANSACTION_STEPS = [
     fields: ["paymentMethodId"]
   },
   { name: "originId", title: "Origem", fields: ["originId"] },
-  { name: "categoriesIds", title: "Categorias", fields: ["categoriesIds"] },
-  {
-    name: "subCategoriesIds",
-    title: "Subcategorias",
-    fields: ["subCategoriesIds"]
-  }
+  { name: "categoryIds", title: "Categorias", fields: ["categoryIds"] }
 ] as const satisfies readonly {
   name: string;
   title: string;

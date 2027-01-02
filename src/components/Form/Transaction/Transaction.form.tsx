@@ -16,11 +16,15 @@ import { useTransactionForm } from "./hooks/useTransactionForm.hook";
 
 interface TransactionFormProps {
   transaction?: Transaction;
+  remainingCount?: number;
+  cancelTo?: string;
   onSuccess: () => void;
 }
 
 export function TransactionForm({
   transaction,
+  remainingCount,
+  cancelTo = "/transaction",
   onSuccess
 }: TransactionFormProps) {
   const {
@@ -40,9 +44,7 @@ export function TransactionForm({
     cancelUpdate,
     saveButton,
     restoreSaveFocus,
-    confirmUpdate,
-    changeAmount,
-    changeDate
+    confirmUpdate
   } = useTransactionForm({ transaction, onSuccess });
   const submitLabel = transaction ? "Salvar alterações" : "Salvar transação";
 
@@ -86,7 +88,7 @@ export function TransactionForm({
                 </Button>
               ) : (
                 <Button asChild variant="ghost" className="h-11">
-                  <Link to="/transaction">Cancelar</Link>
+                  <Link to={cancelTo}>Cancelar</Link>
                 </Button>
               )}
               {stepIndex > 0 && (
@@ -144,16 +146,15 @@ export function TransactionForm({
           onCloseAutoFocus={restoreSaveFocus}
         />
       )}
-      {transaction && pendingUpdate && (
+      {transaction && pendingUpdate && remainingCount !== undefined && (
         <InstallmentEditConfirmation
           transaction={transaction}
+          remainingCount={remainingCount}
           pending={pendingUpdate}
           onCloseAutoFocus={restoreSaveFocus}
           onCancel={cancelUpdate}
           onConfirm={confirmUpdate}
           isLoading={isLoading}
-          changeAmount={changeAmount}
-          changeDate={changeDate}
         />
       )}
     </Form>

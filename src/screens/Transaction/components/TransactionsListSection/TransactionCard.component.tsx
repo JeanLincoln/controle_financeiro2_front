@@ -88,9 +88,19 @@ export const TransactionCard = ({
           <div className="flex shrink-0 gap-1.5">
             <button
               type="button"
-              aria-label={`Editar transação ${transaction.name}`}
+              aria-label={
+                transaction.installmentGroupId
+                  ? `Editar compra parcelada ${transaction.name}`
+                  : `Editar transação ${transaction.name}`
+              }
               className="text-muted-foreground hover:text-primary cursor-pointer transition-colors"
-              onClick={() => navigate(`/transaction/${transaction.id}/edit`)}
+              onClick={() =>
+                navigate(
+                  transaction.installmentGroupId
+                    ? `/transaction/installments/${transaction.installmentGroupId}/edit`
+                    : `/transaction/${transaction.id}/edit`
+                )
+              }
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -142,8 +152,7 @@ export const TransactionCard = ({
             </span>
           </div>
         )}
-        {(OriginIcon ||
-          transaction.displayedCategoriesAndSubCategories.length > 0) && (
+        {(OriginIcon || transaction.displayedCategories.length > 0) && (
           <div
             className="hidden-scrollbar flex w-full flex-nowrap gap-1 overflow-x-auto pt-0.5"
             onWheel={handleWheel}
@@ -156,7 +165,7 @@ export const TransactionCard = ({
               />
             )}
 
-            {transaction.displayedCategoriesAndSubCategories.map((category) => {
+            {transaction.displayedCategories.map((category) => {
               const CategoryIcon = getIconComponent(category.icon);
               return (
                 CategoryIcon && (

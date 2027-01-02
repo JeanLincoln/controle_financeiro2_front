@@ -25,7 +25,6 @@ import {
   MAX_NAME_LENGTH
 } from "../../TransactionForm.schema";
 import { InstallmentFields } from "../InstallmentFields/InstallmentFields.component";
-import { InstallmentScopeSelect } from "../InstallmentScope/InstallmentScope.component";
 import { useTransactionDetails } from "./hooks/useTransactionDetails.hook";
 
 const transactionTypes = [
@@ -52,7 +51,6 @@ interface TransactionDetailsProps {
 export function TransactionDetails({ transaction }: TransactionDetailsProps) {
   const {
     control,
-    editingMultiple,
     amountLabel,
     dateLabel,
     installmentValidationDependency,
@@ -65,11 +63,7 @@ export function TransactionDetails({ transaction }: TransactionDetailsProps) {
       {transaction?.installmentGroupId && (
         <div className="space-y-3 border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-medium">
-              Parcela {transaction.installmentNumber}
-              {transaction.installmentGroup &&
-                ` de ${transaction.installmentGroup.installmentsCount}`}
-            </span>
+            <span className="font-medium">Compra parcelada</span>
             <Link
               className="rounded-sm underline underline-offset-4 focus-visible:outline-2"
               to={`/transaction/installments/${transaction.installmentGroupId}`}
@@ -78,30 +72,6 @@ export function TransactionDetails({ transaction }: TransactionDetailsProps) {
               Ver parcelamento completo
             </Link>
           </div>
-          <FormField
-            control={control}
-            name="scope"
-            render={({ field }) => (
-              <FormItem className="grid-cols-1">
-                <FormLabel htmlFor="transaction-scope">
-                  Aplicar alterações a
-                </FormLabel>
-                <InstallmentScopeSelect
-                  value={field.value}
-                  onChange={field.onChange}
-                  triggerId="transaction-scope"
-                />
-                <FormMessage role="alert" />
-              </FormItem>
-            )}
-          />
-          {editingMultiple && (
-            <p role="status" className="text-muted-foreground text-sm">
-              Valores e datas serão mantidos se você não os alterar. O novo
-              valor vale para cada parcela e a nova data inicia a sequência
-              selecionada.
-            </p>
-          )}
         </div>
       )}
       <FormField

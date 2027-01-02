@@ -10,6 +10,11 @@ export const APP_ROUTES = [
     element: <InstallmentGroupScreen />
   },
   {
+    path: "/transaction/installments/:groupId/edit",
+    handle: "mobileNavigation",
+    element: <TransactionFormScreen />
+  },
+  {
     path: "/",
     element: <HomeScreen />
   },

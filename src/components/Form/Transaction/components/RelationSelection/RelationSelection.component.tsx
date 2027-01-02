@@ -11,7 +11,6 @@ import type { TransactionStepName } from "../../hooks/useTransactionSteps.hook";
 import { TransactionRelationsSummary } from "../TransactionRelationsSummary/TransactionRelationsSummary.component";
 import { CategoryRelationSelection } from "./components/CategoryRelationSelection/CategoryRelationSelection.component";
 import { OriginRelationSelection } from "./components/OriginRelationSelection/OriginRelationSelection.component";
-import { SubCategoryRelationSelection } from "./components/SubCategoryRelationSelection/SubCategoryRelationSelection.component";
 import {
   RELATION_GROUPS,
   useRelationSelection
@@ -28,28 +27,15 @@ export function RelationSelection({
 }: RelationSelectionProps) {
   const {
     control,
-    selectedCategories,
-    needsCategory,
-    categorySubCategories,
     originSummary,
     categorySummary,
-    subCategorySummary,
     originQuery,
     categoryQuery,
-    subCategoryQuery,
     relationListElement,
     pagination
   } = useRelationSelection(step, transaction);
 
   if (step === "details" || step === "paymentMethodId") return null;
-  if (needsCategory) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        Selecione uma categoria na etapa anterior para adicionar subcategorias.
-      </p>
-    );
-  }
-
   return (
     <div
       key={step}
@@ -83,22 +69,9 @@ export function RelationSelection({
           <TransactionRelationsSummary {...categorySummary} />
           <CategoryRelationSelection
             categories={categoryQuery.categories}
-            subCategories={categorySubCategories}
             isLoading={categoryQuery.isLoading}
             isError={categoryQuery.isError}
             onRetry={categoryQuery.refetch}
-          />
-        </>
-      )}
-      {step === RELATION_GROUPS.SUB_CATEGORIES && (
-        <>
-          <TransactionRelationsSummary {...subCategorySummary} />
-          <SubCategoryRelationSelection
-            selectedCategories={selectedCategories}
-            subCategories={subCategoryQuery.subCategories}
-            isLoading={subCategoryQuery.isLoading}
-            isError={subCategoryQuery.isError}
-            onRetry={subCategoryQuery.refetch}
           />
         </>
       )}

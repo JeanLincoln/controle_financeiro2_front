@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import {
-  InstallmentScope,
   TransactionType,
   type Transaction
 } from "@/entities/transaction.entity";
@@ -30,7 +29,6 @@ export const TransactionFormSchema = z
       .int(countMessage)
       .min(MIN_INSTALLMENTS, countMessage)
       .max(MAX_INSTALLMENTS, countMessage),
-    scope: z.enum(InstallmentScope),
     name: z
       .string()
       .min(1, "Informe o nome da transação.")
@@ -53,8 +51,7 @@ export const TransactionFormSchema = z
       )
       .refine(hasCentPrecision, "Use até duas casas decimais"),
     transactionDate: z.date({ error: "A data da transação é obrigatória" }),
-    categoriesIds: z.array(z.number()),
-    subCategoriesIds: z.array(z.number()),
+    categoryIds: z.array(z.number()),
     paymentMethodId: z
       .number(paymentMethodMessage)
       .int(paymentMethodMessage)
@@ -115,15 +112,12 @@ export const transactionFormDefaultValues = (
 ): TransactionFormSchemaType => ({
   isInstallment: false,
   installmentsCount: MIN_INSTALLMENTS,
-  scope: InstallmentScope.SINGLE,
   name: data?.name ?? "",
   description: data?.description ?? "",
   type: data?.type ?? TransactionType.EXPENSE,
   amount: data?.amount ?? 0,
   transactionDate: formTransactionDate(data),
-  categoriesIds: data?.categories.map((category) => category.id) ?? [],
-  subCategoriesIds:
-    data?.subCategories.map((subCategory) => subCategory.id) ?? [],
+  categoryIds: data?.categoryIds ?? [],
   originId: data?.origin.id || 0,
   paymentMethodId: UNCHANGED_PAYMENT_METHOD
 });

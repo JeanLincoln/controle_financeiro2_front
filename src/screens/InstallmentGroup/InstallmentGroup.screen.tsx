@@ -68,6 +68,11 @@ function InstallmentGroupContent({ groupId }: { groupId: number }) {
           <Card>
             <CardHeader>
               <CardTitle>Resumo</CardTitle>
+              <Button asChild variant="outline">
+                <Link to={`/transaction/installments/${groupId}/edit`}>
+                  Editar compra parcelada
+                </Link>
+              </Button>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-3">
               <p>
@@ -105,7 +110,6 @@ function InstallmentGroupContent({ groupId }: { groupId: number }) {
                   <th className="p-3 text-left">Data</th>
                   <th className="p-3 text-left">Método</th>
                   <th className="p-3 text-right">Valor</th>
-                  <th className="p-3">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,15 +127,6 @@ function InstallmentGroupContent({ groupId }: { groupId: number }) {
                     </td>
                     <td className="p-3 text-right whitespace-nowrap">
                       {formatInstallmentAmount(row.amount)}
-                    </td>
-                    <td className="p-3">
-                      <Link
-                        className="text-primary underline"
-                        aria-label={`Editar parcela ${row.installmentNumber}`}
-                        to={`/transaction/${row.id}/edit`}
-                      >
-                        Editar
-                      </Link>
                     </td>
                   </tr>
                 ))}

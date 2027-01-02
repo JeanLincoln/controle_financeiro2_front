@@ -8,8 +8,7 @@ import {
   FolderOpen,
   LetterText,
   ListOrdered,
-  ListOrderedIcon,
-  Tags
+  ListOrderedIcon
 } from "lucide-react";
 
 import {
@@ -42,7 +41,6 @@ import {
 import { TransactionType } from "@/entities/transaction.entity";
 import { useGetInfiniteCategoryOptions } from "@/store/requests/category/useGetCategoryOptions.request";
 import { useGetInfiniteOriginOptions } from "@/store/requests/origin/useGetOriginsOptions.request";
-import { useGetInfiniteSubCategoryOptions } from "@/store/requests/subCategory/useGetSubCategoriesOptions.request";
 import { SortOrder } from "@/store/services/services.types";
 import { TransactionSortableFields } from "@/store/services/transaction/transactionService.types";
 import { handleSortOrderChange } from "@/utils/handleSortOrderChange.utils";
@@ -67,15 +65,6 @@ export function FiltersSection({ form }: FiltersSectionProps) {
     fetchNextPage: fetchNextPageCategoriesOptions,
     hasNextPage: hasNextPageCategoriesOptions
   } = useGetInfiniteCategoryOptions({});
-  const {
-    subCategoriesOptions,
-    isLoading: subCategoriesOptionsLoading,
-    fetchNextPage: fetchNextPageSubCategoriesOptions,
-    hasNextPage: hasNextPageSubCategoriesOptions
-  } = useGetInfiniteSubCategoryOptions({
-    categoriesIds: form.watch("categoriesIds")
-  });
-
   return (
     <Card>
       <CardHeader>
@@ -216,7 +205,7 @@ export function FiltersSection({ form }: FiltersSectionProps) {
               />
               <FormField
                 control={form.control}
-                name="categoriesIds"
+                name="categoryIds"
                 render={({ field }) => (
                   <FormItem className="min-w-50 flex-1">
                     <FormLabel className="flex items-center gap-2">
@@ -233,32 +222,6 @@ export function FiltersSection({ form }: FiltersSectionProps) {
                         infiniteScroll={{
                           fetchNextPage: fetchNextPageCategoriesOptions,
                           hasNextPage: hasNextPageCategoriesOptions
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="subCategoriesIds"
-                render={({ field }) => (
-                  <FormItem className="min-w-50 flex-1">
-                    <FormLabel className="flex items-center gap-2">
-                      <Tags className="h-4 w-4" />
-                      Sub-Categorias
-                    </FormLabel>
-                    <FormControl>
-                      <CustomMultiSelectDropdown
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Filtre por sub-categorias..."
-                        isLoadingOptions={subCategoriesOptionsLoading}
-                        options={subCategoriesOptions}
-                        infiniteScroll={{
-                          fetchNextPage: fetchNextPageSubCategoriesOptions,
-                          hasNextPage: hasNextPageSubCategoriesOptions
                         }}
                       />
                     </FormControl>

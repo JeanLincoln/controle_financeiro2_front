@@ -14,8 +14,7 @@ export const TransactionFormSchema = z.object({
   amount: z.number().optional(),
   transactionDate: z.string().optional(),
   originId: z.number().optional(),
-  categoriesIds: z.array(z.number()).optional(),
-  subCategoriesIds: z.array(z.number()).optional(),
+  categoryIds: z.array(z.number()).optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional()
 });
@@ -28,8 +27,7 @@ export const transactionFormDefaultValues: TransactionFormSchemaType = {
   type: undefined,
   transactionDate: undefined,
   originId: undefined,
-  categoriesIds: undefined,
-  subCategoriesIds: undefined,
+  categoryIds: undefined,
   createdAt: undefined,
   updatedAt: undefined,
   sortBy: TransactionSortableFields["Criado em"],

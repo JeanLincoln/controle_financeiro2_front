@@ -38,13 +38,12 @@ export type TransactionFindAllParams =
     amount?: number;
     transactionDate?: string;
     originId?: number;
-    categoriesIds?: number[];
-    subCategoriesIds?: number[];
+    categoryIds?: number[];
     createdAt?: string;
     updatedAt?: string;
   };
 
-export type DisplayedCategoriesAndSubCategoriesProps = {
+export type DisplayedCategoriesProps = {
   id: string;
   name: string;
   icon: string;
@@ -52,7 +51,7 @@ export type DisplayedCategoriesAndSubCategoriesProps = {
 };
 
 export type FindAllTransformedTransaction = Transaction & {
-  displayedCategoriesAndSubCategories: DisplayedCategoriesAndSubCategoriesProps[];
+  displayedCategories: DisplayedCategoriesProps[];
 };
 
 export type TransactionFindAllResponse = PaginationResponse & {
@@ -74,14 +73,13 @@ export type TransactionWriteFields = Omit<
   | "paymentMethod"
   | "paymentMethodId"
   | "categories"
-  | "subCategories"
+  | "categoryIds"
   | "createdAt"
   | "updatedAt"
 > & {
   transactionDate: string;
   originId: number;
-  categoriesIds: number[];
-  subCategoriesIds: number[];
+  categoryIds: number[];
 };
 
 export type CreateTransactionDraft = TransactionWriteFields & {
@@ -94,13 +92,13 @@ export type CreateTransactionParams = CreateTransactionDraft & {
   confirmDuplicate?: boolean;
 };
 
-export type UpdateTransactionParams = TransactionWriteFields & {
+export type UpdateTransactionParams = Omit<
+  TransactionWriteFields,
+  "categoryIds"
+> & {
+  categoryIds?: number[];
   paymentMethodId?: number;
-  id: number;
-  scope?: InstallmentScope;
-  changeAmount?: boolean;
-  changeDate?: boolean;
-};
+} & ({ id: number; groupId?: never } | { groupId: number; id?: never });
 
 export type DeleteTransactionParams = TransactionFindByIdParams & {
   scope?: InstallmentScope;

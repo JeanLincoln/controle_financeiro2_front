@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { ArrowLeft, CircleAlert, RotateCw } from "lucide-react";
 
 import { Button } from "@/components/Button/Button.component";
@@ -10,15 +10,32 @@ import { useTransactionFormScreen } from "./hooks/useTransactionFormScreen.hook"
 export function TransactionFormScreen() {
   const {
     id,
+    groupId,
+    redirectedGroupId,
+    remainingCount,
     screen,
     transaction,
     isEditing,
     isLoading,
     transactionUnavailable,
+    canRetry,
+    returnTo,
     retry,
     handleSuccess
   } = useTransactionFormScreen();
-  const pageTitle = isEditing ? "Editar transação" : "Nova transação";
+  if (redirectedGroupId != null) {
+    return (
+      <Navigate
+        to={`/transaction/installments/${redirectedGroupId}/edit`}
+        replace
+      />
+    );
+  }
+  const pageTitle = groupId
+    ? "Editar compra parcelada"
+    : isEditing
+      ? "Editar transação"
+      : "Nova transação";
 
   return (
     <div
@@ -27,11 +44,11 @@ export function TransactionFormScreen() {
     >
       <header className="mb-5 sm:mb-6">
         <Link
-          to="/transaction"
+          to={returnTo}
           className="text-muted-foreground hover:text-foreground focus-visible:outline-primary inline-flex min-h-9 items-center gap-2 rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
-          Transações
+          {groupId ? "Detalhes do parcelamento" : "Transações"}
         </Link>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           {pageTitle}
@@ -50,15 +67,19 @@ export function TransactionFormScreen() {
         <div className="bg-card flex flex-col items-center gap-4 rounded-xl border px-4 py-12 text-center">
           <CircleAlert aria-hidden="true" className="text-destructive size-6" />
           <p role="alert">Não foi possível carregar a transação para edição.</p>
-          <Button type="button" onClick={retry}>
-            <RotateCw aria-hidden="true" />
-            Tentar novamente
-          </Button>
+          {canRetry && (
+            <Button type="button" onClick={retry}>
+              <RotateCw aria-hidden="true" />
+              Tentar novamente
+            </Button>
+          )}
         </div>
       )}
       {!isLoading && !transactionUnavailable && (
         <TransactionForm
-          key={id ?? "new"}
+          key={groupId ?? id ?? "new"}
+          remainingCount={remainingCount}
+          cancelTo={returnTo}
           transaction={transaction}
           onSuccess={handleSuccess}
         />

@@ -30,23 +30,14 @@ function transactionFields(
   data: TransactionFormValues,
   transactionDate: string
 ): TransactionWriteFields {
-  const {
-    name,
-    description,
-    type,
-    amount,
-    originId,
-    categoriesIds,
-    subCategoriesIds
-  } = data;
+  const { name, description, type, amount, originId, categoryIds } = data;
   return {
     name,
     description,
     type,
     amount,
     originId,
-    categoriesIds,
-    subCategoriesIds,
+    categoryIds,
     transactionDate
   };
 }
@@ -60,23 +51,32 @@ function creationPayload(data: TransactionFormValues): CreateTransactionDraft {
   return {
     ...fields,
     paymentMethodId: data.paymentMethodId,
-    categoriesIds: [...fields.categoriesIds].sort((a, b) => a - b),
-    subCategoriesIds: [...fields.subCategoriesIds].sort((a, b) => a - b),
+    categoryIds: [...fields.categoryIds].sort((a, b) => a - b),
     installments: data.isInstallment
       ? { count: data.installmentsCount }
       : undefined
   };
 }
 
-function updatePayload(
-  data: TransactionFormValues,
-  transactionId: number,
-  date: string
-): UpdateTransactionParams {
+function updatePayload({
+  data,
+  transaction,
+  categorySelectionChanged
+}: {
+  data: TransactionFormValues;
+  transaction: Transaction;
+  categorySelectionChanged: boolean;
+}): UpdateTransactionParams {
+  const groupId = transaction.installmentGroupId;
+  const date =
+    groupId == null
+      ? data.transactionDate.toISOString()
+      : calendarDateString(data.transactionDate);
+  const fields = transactionFields(data, date);
   return {
-    ...transactionFields(data, date),
-    id: transactionId,
-    scope: data.scope,
+    ...fields,
+    categoryIds: categorySelectionChanged ? fields.categoryIds : undefined,
+    ...(groupId == null ? { id: transaction.id } : { groupId }),
     paymentMethodId:
       data.paymentMethodId === UNCHANGED_PAYMENT_METHOD
         ? undefined
@@ -104,8 +104,9 @@ export function useTransactionForm({
   const creation = useTransactionCreate({ successCallback: onSuccess });
   const { handleUpdateTransaction, isLoading: isUpdating } =
     useTransactionUpdate({ successCallback: onSuccess });
-  const changeAmount = Boolean(form.formState.dirtyFields.amount);
-  const changeDate = Boolean(form.formState.dirtyFields.transactionDate);
+  const categorySelectionChanged = Boolean(
+    form.formState.dirtyFields.categoryIds
+  );
   const onSubmit = (data: TransactionFormValues) => {
     if (creation.isLoading || isUpdating) return;
     if (transaction?.installmentGroupId) {
@@ -114,7 +115,7 @@ export function useTransactionForm({
     }
     if (transaction) {
       void handleUpdateTransaction(
-        updatePayload(data, transaction.id, data.transactionDate.toISOString())
+        updatePayload({ data, transaction, categorySelectionChanged })
       );
       return;
     }
@@ -122,12 +123,13 @@ export function useTransactionForm({
   };
   async function confirmUpdate() {
     if (!transaction || !pendingUpdate || isUpdating) return;
-    const date = `${calendarDateString(pendingUpdate.transactionDate)}T00:00:00.000Z`;
-    const success = await handleUpdateTransaction({
-      ...updatePayload(pendingUpdate, transaction.id, date),
-      changeAmount,
-      changeDate
-    });
+    const success = await handleUpdateTransaction(
+      updatePayload({
+        data: pendingUpdate,
+        transaction,
+        categorySelectionChanged
+      })
+    );
     if (success) setPendingUpdate(null);
     return success;
   }
@@ -157,8 +159,6 @@ export function useTransactionForm({
     duplicateConfirmation: creation.duplicateConfirmation,
     pendingUpdate,
     cancelUpdate,
-    confirmUpdate,
-    changeAmount,
-    changeDate
+    confirmUpdate
   };
 }

@@ -17,8 +17,7 @@ import {
   expense,
   origin,
   pageResponse,
-  renderPrivateFinance,
-  subCategory
+  renderPrivateFinance
 } from "./privateFinance.fixture";
 
 vi.hoisted(() => {
@@ -45,8 +44,6 @@ function stubListApi(
         return Promise.resolve(pageResponse([origin]));
       case "/categories":
         return Promise.resolve(categoriesResponse(searchParams));
-      case "/sub-categories/options":
-        return Promise.resolve(pageResponse([subCategory]));
       default:
         throw new Error(`Requisição inesperada: ${request.url}`);
     }
@@ -176,7 +173,7 @@ test("pagina o filtro pelo catálogo e permite selecionar uma categoria arquivad
   expect(screen.queryByRole("button", { name: ancestor.name })).toBeNull();
   await user.click(option);
   await waitFor(() => {
-    expect(list.mock.lastCall?.[0].getAll("categoriesIds")).toEqual([
+    expect(list.mock.lastCall?.[0].getAll("categoryIds")).toEqual([
       String(archivedCategory.id)
     ]);
   }, filterTimeout);
